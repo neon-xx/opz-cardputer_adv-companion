@@ -165,7 +165,8 @@ void drawMixer(Scene& s) {
   // punch, master) should send them all. Until then say so, and still show the mutes.
   bool anyLevel = false;
   for (const auto& tv : s.m.tracks) anyLevel |= tv.levelKnown;
-  c.text(r.x,r.y,anyLevel ? "SET GAIN" : "TURN A DIAL TO SHOW LEVELS",l.lab,anyLevel ? pal::kOk : pal::kDim3);
+  c.text(r.x,r.y,!anyLevel ? "TURN A DIAL TO SHOW LEVELS" : s.m.levelsStale ? "LAST KNOWN GAIN" : "SET GAIN",l.lab,
+         anyLevel && !s.m.levelsStale ? pal::kOk : pal::kDim3);
   if (selected >= 0 && anyLevel) {
     char level[8];
     const auto& tv=s.m.tracks[selected];

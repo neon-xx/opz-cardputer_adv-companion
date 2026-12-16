@@ -70,6 +70,9 @@ struct SyncStats {
 struct OpzState {
   ConnectionPhase phase = ConnectionPhase::Searching;
   bool sessionLive = false;        // OP-Z answered a hello within the last 3 s
+  // Mixer levels ($12) come once after the OP-Z boots, then only on change. panel.levels may hold the last ones
+  // seen (earlier session, or seedLevels) until the OP-Z sends fresh ones: levelsStale says so.
+  bool levelsStale = false;
   bool bankValid = false;          // a verified bank is present
   PatternAddress bankAddress;      // address the bank was sent with
   bool hasPlayAddress = false;
@@ -100,6 +103,8 @@ class Companion : private MidiHandler {
   void setLinkState(LinkState s, double now);
   void onMidiBytes(const uint8_t* data, size_t len, double now);  // plain MIDI byte stream
   void tick(double now);  // call >= 10 Hz: hellos, retries, playhead, timeouts
+  // Last mixer levels known from an earlier run (e.g. saved by the platform); shown as stale until fresh ones come.
+  void seedLevels(const uint8_t levels[kTracks]);
 
   const OpzState& state() const { return st_; }
   const MidiStreamStats& midiStats() const { return parser_.stats(); }

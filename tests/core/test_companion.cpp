@@ -751,3 +751,35 @@ TEST_CASE("a $0E sound change names the page while the OP-Z has not reported it"
   CHECK(s.panel.page == 2);
   CHECK(s.panel.track == 6);
 }
+
+TEST_CASE("mixer levels outlive a session and can be seeded, marked stale until fresh ones come") {
+  Rig r;
+  r.sync();
+  const OpzState& s = r.st();
+  CHECK_FALSE(s.panel.hasLevels);
+  Bytes lv(18, 0);
+  for (int t = 0; t < 16; t++) lv[t] = static_cast<uint8_t>(100 + t);
+  r.feed(rig::mk(0x12, lv));
+  CHECK(s.panel.hasLevels);
+  CHECK_FALSE(s.levelsStale);
+  r.c->setLinkState(opz::LinkState::Lost, r.now);
+  r.c->setLinkState(opz::LinkState::Linked, r.now + 1);
+  CHECK(s.panel.hasLevels);  // kept across the reconnect
+  CHECK(s.levelsStale);
+  CHECK(s.panel.levels[3] == 103);
+  lv[3] = 7;
+  r.feed(rig::mk(0x12, lv));
+  CHECK_FALSE(s.levelsStale);
+  CHECK(s.panel.levels[3] == 7);
+}
+
+TEST_CASE("seeded mixer levels show as stale and never replace fresh ones") {
+  Rig r;
+  const uint8_t old[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+  r.c->seedLevels(old);
+  r.sync();
+  const OpzState& s = r.st();
+  CHECK(s.panel.hasLevels);
+  CHECK(s.levelsStale);
+  CHECK(s.panel.levels[15] == 16);
+}

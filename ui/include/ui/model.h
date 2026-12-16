@@ -78,6 +78,7 @@ struct UiModel {
   bool syncAnswered = false;
   bool receivingBank = false;
   bool justConnected = false;      // first ~1.2 s after synchronization
+  bool levelsStale = false;        // mixer levels are the last ones seen, not yet confirmed this session
   // transport
   bool playing = false, recording = false;
   bool tempoKnown = false;

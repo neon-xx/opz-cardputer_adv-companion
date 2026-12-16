@@ -11,6 +11,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -71,6 +72,31 @@ struct BleSink : opz::SysExSink {
 };
 
 double nowSec() { return (double)esp_timer_get_time() * 1e-6; }
+
+// The OP-Z sends the mixer levels once after it boots, then only on change: keep the last ones in NVS so a
+// later connection (or a restart of this device) can show them, marked as last known.
+constexpr const char* kLevelsNs = "opz", *kLevelsKey = "levels";
+void levelsLoad(opz::Companion& comp) {
+  nvs_handle_t h;
+  if (nvs_open(kLevelsNs, NVS_READONLY, &h) != ESP_OK) return;
+  uint8_t levels[opz::kTracks];
+  size_t n = sizeof levels;
+  if (nvs_get_blob(h, kLevelsKey, levels, &n) == ESP_OK && n == sizeof levels) comp.seedLevels(levels);
+  nvs_close(h);
+}
+void levelsSave(const opz::OpzState& st) {
+  static uint8_t saved[opz::kTracks];
+  static bool haveSaved = false;
+  if (!st.panel.hasLevels || st.levelsStale) return;
+  if (haveSaved && memcmp(saved, st.panel.levels, sizeof saved) == 0) return;
+  nvs_handle_t h;
+  if (nvs_open(kLevelsNs, NVS_READWRITE, &h) != ESP_OK) return;
+  if (nvs_set_blob(h, kLevelsKey, st.panel.levels, sizeof saved) == ESP_OK && nvs_commit(h) == ESP_OK) {
+    memcpy(saved, st.panel.levels, sizeof saved);
+    haveSaved = true;
+  }
+  nvs_close(h);
+}
 
 #if BOARD_FLASH_BANK
 #ifdef OPZ_C6_REPLAY
@@ -319,6 +345,7 @@ void appTask(void*) {
       ESP_LOGI(TAG, "fps %.1f frame %.2f ms flush %.2f ms heap %u psram %u ble pkts %u mtu %u drops %u bat %d mV bank %.2f s",
                dg.fps, dg.frameMs, dg.flushMs, (unsigned)dg.heapFree, (unsigned)dg.psramFree, (unsigned)bs.packetsIn,
                (unsigned)bs.mtu, (unsigned)drops, battery_millivolts(), comp.state().stats.lastBankSeconds);
+      levelsSave(comp.state());  // every 2 s at most, only when fresh levels changed
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
       ESP_LOGI(TAG, "keys: %u events, view %08x", unsigned(cardkeys::shared.events.load()),
                unsigned(cardkeys::shared.view.load()));
@@ -425,6 +452,7 @@ extern "C" void app_main(void) {
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
   cardkeys::start();  // optional: the companion still works as a display without it
 #endif
+  levelsLoad(*g.companion);  // after blemidi::start, which initialises NVS
 
 #if BOARD_FLASH_BANK
   frameQueue = xQueueCreate(1, sizeof(Frame));

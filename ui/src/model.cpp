@@ -107,6 +107,7 @@ void buildModel(UiModel& m, const OpzState& s, double now) {
       now - s.stats.connectedAt > 20.0) m.syncStalled = true;
   m.justConnected = linked && s.stats.syncedAt >= 0 && now - s.stats.syncedAt < 1.2 && now >= s.stats.syncedAt;
 
+  m.levelsStale = s.levelsStale;
   m.playing = s.playhead.playing();
   m.recording = pn.recording;
   if (s.global.valid) {

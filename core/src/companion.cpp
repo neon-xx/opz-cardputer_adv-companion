@@ -77,6 +77,9 @@ struct Companion::Impl {
     return sendAudited(c.sink_, id, p, n, &st.stats.framesOut, &st.stats.refusedOut);
   }
 
+  uint8_t savedLevels[kTracks] = {};
+  bool haveSavedLevels = false;
+
   // ---- session lifecycle -------------------------------------------------------------------------------------
   void resetSession() {
     st.partsIncoming = -1;
@@ -93,6 +96,11 @@ struct Companion::Impl {
     st.bankValid = false;
     st.hasPlayAddress = false;
     st.panel = PanelState();
+    if (haveSavedLevels) {  // the OP-Z will not send them again until one changes
+      std::memcpy(st.panel.levels, savedLevels, sizeof savedLevels);
+      st.panel.hasLevels = true;
+      st.levelsStale = true;
+    }
     st.playhead = Playhead();
     st.global = GlobalBlock();
     st.midi = MidiSettings();
@@ -209,6 +217,11 @@ struct Companion::Impl {
   }
 
   void panelMessage(uint8_t id, double now) {
+    if (id == 0x12) {
+      std::memcpy(savedLevels, st.panel.levels, sizeof savedLevels);
+      haveSavedLevels = true;
+      st.levelsStale = false;
+    }
     if (id == 0x03) {
       pollPlay(st.panel.playing, now);
     } else if (id == 0x05) {
@@ -556,6 +569,18 @@ Companion::Companion(const SyncStorage& storage, SysExSink& sink)
 }
 
 #define OPZ_IMPL (*std::launder(reinterpret_cast<Impl*>(impl_)))
+
+void Companion::seedLevels(const uint8_t levels[kTracks]) {
+  Impl& im = OPZ_IMPL;
+  if (im.haveSavedLevels) return;  // something newer already arrived
+  std::memcpy(im.savedLevels, levels, kTracks);
+  im.haveSavedLevels = true;
+  if (!st_.panel.hasLevels) {
+    std::memcpy(st_.panel.levels, levels, kTracks);
+    st_.panel.hasLevels = true;
+    st_.levelsStale = true;
+  }
+}
 
 void Companion::setLinkState(LinkState s, double now) {
   now_ = now;
