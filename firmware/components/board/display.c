@@ -120,12 +120,16 @@ static esp_err_t create_panel(void) {
   return esp_lcd_panel_disp_on_off(s_panel, true);
 }
 
+#ifndef BOARD_LCD_BL_HZ
+#define BOARD_LCD_BL_HZ 20000
+#endif
+
 // Backlight PWM on BLK (high = on). Off until the app sets a level after the first black frame.
 static esp_err_t backlight_init(void) {
   const ledc_timer_config_t timer = {.speed_mode = LEDC_LOW_SPEED_MODE,
                                      .duty_resolution = LEDC_TIMER_8_BIT,
                                      .timer_num = LEDC_TIMER_0,
-                                     .freq_hz = 20000,
+                                     .freq_hz = BOARD_LCD_BL_HZ,
                                      .clk_cfg = LEDC_AUTO_CLK};
   ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), TAG, "backlight timer");
   const ledc_channel_config_t channel = {.gpio_num = BOARD_LCD_PIN_BL,

@@ -352,6 +352,23 @@ extern "C" void app_main(void) {
            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 
   if (display_init() != ESP_OK) fatal("display init failed", nullptr);
+#if BOARD_LCD_SELF_TEST
+  // Colour test at full brightness, before anything else can go wrong: tells a dead backlight (nothing at all)
+  // from a panel that ignores pixels (glow, no colours) from a later rendering fault (colours, then black).
+  {
+    static const uint16_t colours[] = {0xF800, 0x07E0, 0x001F, 0xFFFF};
+    static const char* names[] = {"red", "green", "blue", "white"};
+    display_set_brightness(255);
+    for (int i = 0; i < 4; ++i) {
+      for (auto& p : pixels) p = colours[i];
+      const esp_err_t err = display_flush_rows(0, BOARD_LCD_H, pixels, BOARD_LCD_W);
+      ESP_LOGI(TAG, "self-test %s: %s", names[i], esp_err_to_name(err));
+      vTaskDelay(pdMS_TO_TICKS(750));
+    }
+    display_set_brightness(0);
+    for (auto& p : pixels) p = 0;
+  }
+#endif
   battery_init();
 
   opz::SyncStorage st;
