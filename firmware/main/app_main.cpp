@@ -428,19 +428,26 @@ extern "C" void app_main(void) {
   cfg.onLink = onLink;
   if (blemidi::start(cfg) != ESP_OK) fatal("BLE start failed", g.fb);
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
-  cardkeys::start();  // optional: the companion still works as a display without it
-  midiin::start();    // Unit MIDI on the Grove port: forwarded to the OP-Z
+  // No PSRAM and ~22 KB left at run time: measured use is ~2.4 KB (render) and ~4.3 KB (app), so smaller stacks.
+  constexpr uint32_t kRenderStack = 6144, kAppStack = 8192;
+#else
+  constexpr uint32_t kRenderStack = 12288, kAppStack = 12288;
 #endif
-
 #if BOARD_FLASH_BANK
   frameQueue = xQueueCreate(1, sizeof(Frame));
-  if (!frameQueue || xTaskCreate(renderTask, "opz_render", 12288, nullptr, 3, &renderer) != pdPASS)
+  if (!frameQueue || xTaskCreate(renderTask, "opz_render", kRenderStack, nullptr, 3, &renderer) != pdPASS)
     fatal("render task allocation failed", g.fb);
 #endif
   // Last core: core 1 on S3, core 0 on C6, priority 5: far below the NimBLE host and controller tasks.
-  if (xTaskCreatePinnedToCore(appTask, "opz_app", 12288, nullptr, 5, nullptr, portNUM_PROCESSORS - 1) != pdPASS) {
+  if (xTaskCreatePinnedToCore(appTask, "opz_app", kAppStack, nullptr, 5, nullptr, portNUM_PROCESSORS - 1) != pdPASS) {
     fatal("app task allocation failed", g.fb);
   }
+#if CONFIG_OPZ_BOARD_CARDPUTER_ADV
+  // After the big task stacks, so their contiguous blocks are taken before these smaller allocations fragment
+  // the heap. Both are optional: the companion still works as a display without them.
+  cardkeys::start();
+  midiin::start();  // Unit MIDI on the Grove port: forwarded to the OP-Z
+#endif
   ESP_LOGI(TAG, "started; free heap %u, PSRAM %u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
            (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 }
