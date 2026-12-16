@@ -90,6 +90,9 @@
 #define BOARD_LCD_BL_HZ      256  // as M5GFX drives this backlight
 // #define BOARD_LCD_SELF_TEST 1  // colour test at boot (red, green, blue, white) for display bring-up
 
+// Grove port: M5 Unit MIDI (SAM2695) with its switch on BYPASS sends its MIDI IN to G1 at 31250 baud.
+#define BOARD_MIDI_IN_PIN    1
+
 // Battery: GPIO10 (ADC1_CH9) through a 1:2 divider. PROVISIONAL: check against a multimeter.
 #define BOARD_BAT_ADC_UNIT   ADC_UNIT_1
 #define BOARD_BAT_ADC_CH     ADC_CHANNEL_9

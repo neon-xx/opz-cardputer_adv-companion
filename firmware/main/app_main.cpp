@@ -20,6 +20,7 @@
 
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
 #include "cardputer_keys.h"
+#include "cardputer_midi_in.h"
 #endif
 #if BOARD_FLASH_BANK
 #include "driver/gpio.h"
@@ -260,6 +261,8 @@ void appTask(void*) {
       frame.model.keys.octave = static_cast<int8_t>(keyView & 0xFF);
       frame.model.keys.velocity = static_cast<uint8_t>(keyView >> 8);
       frame.model.keys.track = static_cast<int8_t>(keyView >> 16);
+      frame.model.keys.convert = (keyView >> 24) & 1;
+      frame.model.keys.convertToast = (keyView >> 25) & 1;
       lastKeysShow = keysShow;
       lastKeyView = keyView;
 #endif
@@ -323,6 +326,7 @@ void appTask(void*) {
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
       ESP_LOGI(TAG, "keys: %u events, view %08x", unsigned(cardkeys::shared.events.load()),
                unsigned(cardkeys::shared.view.load()));
+      midiin::logStats();
 #endif
       ESP_LOGI(TAG, "min heap %u largest %u stack spare %u scans %u",
                unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
@@ -425,6 +429,7 @@ extern "C" void app_main(void) {
   if (blemidi::start(cfg) != ESP_OK) fatal("BLE start failed", g.fb);
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
   cardkeys::start();  // optional: the companion still works as a display without it
+  midiin::start();    // Unit MIDI on the Grove port: forwarded to the OP-Z
 #endif
 
 #if BOARD_FLASH_BANK

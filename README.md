@@ -51,6 +51,7 @@ in a DAW:
 | `1`–`8` | Select that track (KICK … CHORD) on the OP-Z itself: CC 102 on channel 1, value = track number |
 | `ENTER` | All notes off |
 | `SPACE` | Play / stop the OP-Z (MIDI start / stop) |
+| `\` | Unit MIDI in: convert CCs 32–49 from binary offset (default) or pass them straight through |
 
 A bar at the bottom of the screen shows the octave, velocity and track for a moment after you change them.
 Notes always go to the track selected on the OP-Z, on that track's MIDI channel as set on the OP-Z (or channel = track
@@ -59,6 +60,21 @@ MASTER and so on), notes stay on the last instrument track. The number keys need
 
 There is one velocity for all notes, because the keys are not pressure sensitive. Big chords can lose a note on a
 matrix keyboard like this one.
+
+## MIDI in from an M5 Unit MIDI (branch `unit-midi`)
+
+Plug an [M5 Unit MIDI](https://docs.m5stack.com/en/unit/Unit-MIDI) (SAM2695) into the Cardputer's Grove port and set
+its switch to **BYPASS**. Whatever arrives at its MIDI IN socket goes straight on to the OP-Z over Bluetooth:
+
+- **Forwarded:** notes, CCs, program change, pitch bend, aftertouch, clock, start, continue and stop.
+- **Dropped:** SysEx (OP-Z SysEx can change or wipe project data), active sensing and system reset.
+- **Relative CCs 32–49:** the OP-Z reads these as two's complement (1 = +1, 127 = −1). Controllers such as the
+  Launchkey MK4 send binary offset (65 = +1, 63 = −1), so they are converted by default. A centred value (64) is
+  dropped, since it means no movement.
+- **`\`** switches CCs 32–49 between converted (default, the bar shows OFFSET TO 2S COMP) and straight
+  pass-through (STRAIGHT THRU). It is back on after a restart.
+
+The serial log prints a `midi-in` line every 2 s with bytes received and messages forwarded, converted and dropped.
 
 ## Build
 

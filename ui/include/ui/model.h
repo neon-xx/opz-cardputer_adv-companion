@@ -66,6 +66,8 @@ struct KeysView {
   int8_t octave = 0;
   uint8_t velocity = 0;
   int8_t track = -1;           // where notes go
+  bool convert = true;         // MIDI IN: relative CCs 32-49 converted to two's complement
+  bool convertToast = false;   // show the MIDI IN mode instead of octave / velocity
 };
 
 struct UiModel {

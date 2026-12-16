@@ -20,6 +20,7 @@ struct Out {
 constexpr int kA[2] = {2, 2}, kW[2] = {1, 2}, kK[2] = {2, 9}, kQuote[2] = {2, 12};
 constexpr int kZ[2] = {3, 3}, kX[2] = {3, 4}, kC[2] = {3, 5}, kV[2] = {3, 6};
 constexpr int kSpace[2] = {3, 13};
+constexpr int kBackslash[2] = {1, 13};
 constexpr int kOne[2] = {0, 1}, kEight[2] = {0, 8}, kTick[2] = {0, 0}, kEnter[2] = {2, 13};
 
 NoteTarget selected(int track) {
@@ -197,4 +198,21 @@ TEST_CASE("note keys: SPACE sends MIDI start when stopped and stop when playing"
   const size_t n = out.msgs.size();
   press(k, kSpace, t, false);
   CHECK(out.msgs.size() == n);  // nothing while unlinked
+}
+
+TEST_CASE("note keys: backslash toggles MIDI IN conversion, on by default, and says so in the toast") {
+  Out out;
+  NoteKeys k(Out::send, &out);
+  const auto t = selected(5);
+  CHECK(k.view().convertRelative);
+  const uint32_t before = k.view().changes;
+  press(k, kBackslash, t);
+  CHECK_FALSE(k.view().convertRelative);
+  CHECK(k.view().convertChanged);
+  CHECK(k.view().changes == before + 1);
+  CHECK(out.msgs.empty());  // nothing sent to the OP-Z
+  press(k, kBackslash, t);
+  CHECK(k.view().convertRelative);
+  press(k, kX, t);  // another setting: the toast goes back to octave / velocity
+  CHECK_FALSE(k.view().convertChanged);
 }

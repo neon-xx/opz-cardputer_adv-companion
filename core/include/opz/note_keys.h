@@ -8,6 +8,7 @@
 //   Z / X  octave down / up       C / V  velocity down / up
 //   1-8    select that track on the OP-Z (CC 102, channel 1); notes always go to the OP-Z's selected track
 //   ENTER  all notes off           SPACE  play / stop (MIDI start / stop)
+//   \      MIDI IN (Unit MIDI): convert CCs 32-49 from binary offset to two's complement (default), or pass them
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -16,7 +17,7 @@ namespace opz {
 
 constexpr int kKeyRows = 4, kKeyCols = 14;
 
-enum class KeyAction : uint8_t { None, Note, OctaveDown, OctaveUp, VelocityDown, VelocityUp, SelectTrack, Panic, PlayStop };
+enum class KeyAction : uint8_t { None, Note, OctaveDown, OctaveUp, VelocityDown, VelocityUp, SelectTrack, Panic, PlayStop, ToggleConvert };
 struct KeyBinding {
   KeyAction action = KeyAction::None;
   int8_t value = 0;  // semitone for Note, 0-based track for SelectTrack
@@ -49,6 +50,8 @@ class NoteKeys {
     uint8_t velocity = 100;
     int8_t track = kFallbackTrack;  // track the next note goes to
     uint32_t changes = 0;       // bumps when octave, velocity or the selected track change (UI toast)
+    bool convertRelative = true;  // MIDI IN: CCs 32-49 binary offset -> two's complement
+    bool convertChanged = false;  // the last change was the \ toggle (toast shows the MIDI IN mode)
   };
 
   NoteKeys(Send send, void* ctx) : send_(send), ctx_(ctx) {}

@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MIT
+#include "opz/midi_thru.h"
+
+namespace opz {
+
+int MidiThru::offsetToTwosComplement(uint8_t v) {
+  int delta = static_cast<int>(v & 0x7F) - 64;
+  if (delta == 0) return -1;
+  if (delta > 63) delta = 63;
+  if (delta < -63) delta = -63;
+  return delta > 0 ? delta : 128 + delta;
+}
+
+void MidiThru::emit(const uint8_t* msg, size_t len) {
+  if (!send_ || !send_(ctx_, msg, len)) {
+    stats_.failed++;
+    return;
+  }
+  stats_.forwarded++;
+}
+
+void MidiThru::feed(uint8_t b) {
+  if (b >= 0xF8) {  // realtime: may appear anywhere, even inside other messages; state is untouched
+    if (b == 0xF8 || b == 0xFA || b == 0xFB || b == 0xFC) {
+      emit(&b, 1);
+    } else {
+      stats_.dropped++;  // F9/FD undefined, FE active sensing, FF system reset
+    }
+    return;
+  }
+  if (b & 0x80) {  // a status byte ends any message or SysEx in progress
+    if (sysex_) {
+      sysex_ = false;
+      stats_.dropped++;  // one count per SysEx message
+    }
+    count_ = 0;
+    switch (b) {
+      case 0xF0:
+        sysex_ = true;
+        status_ = 0;
+        return;
+      case 0xF7:  // end of SysEx (already dropped) or stray
+        status_ = 0;
+        return;
+      case 0xF1:  // MIDI time code quarter frame
+      case 0xF3:  // song select
+        status_ = b;
+        need_ = 1;
+        return;
+      case 0xF2:  // song position
+        status_ = b;
+        need_ = 2;
+        return;
+      case 0xF6:  // tune request
+        status_ = 0;
+        emit(&b, 1);
+        return;
+      case 0xF4:
+      case 0xF5:  // undefined
+        status_ = 0;
+        stats_.dropped++;
+        return;
+      default: {  // channel message: becomes the running status
+        status_ = b;
+        const uint8_t type = b & 0xF0;
+        need_ = (type == 0xC0 || type == 0xD0) ? 1 : 2;
+        return;
+      }
+    }
+  }
+  // Data byte.
+  if (sysex_) return;
+  if (!status_) {
+    stats_.dropped++;  // no status to attach it to
+    return;
+  }
+  data_[count_++] = b;
+  if (count_ < need_) return;
+  count_ = 0;
+  uint8_t msg[3] = {status_, data_[0], data_[1]};
+  const size_t len = 1u + need_;
+  if (status_ >= 0xF0) status_ = 0;  // system common has no running status
+  if ((msg[0] & 0xF0) == 0xB0 && convert_ && msg[1] >= kFirstRelativeCc && msg[1] <= kLastRelativeCc) {
+    const int v = offsetToTwosComplement(msg[2]);
+    if (v < 0) {
+      stats_.dropped++;
+      return;
+    }
+    msg[2] = static_cast<uint8_t>(v);
+    stats_.converted++;
+  }
+  emit(msg, len);
+}
+
+}  // namespace opz
