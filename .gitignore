@@ -13,3 +13,6 @@ __pycache__/
 /firmware/build-c6/
 /firmware/sdkconfig.c6
 /firmware/sdkconfig.c6.old
+/firmware/build-cardputer/
+/firmware/sdkconfig.cardputer
+/firmware/sdkconfig.cardputer.old

@@ -7,10 +7,13 @@ menu "OP-Z Companion"
         config OPZ_BOARD_WAVESHARE_AMOLED_191
             bool "Waveshare ESP32-S3-AMOLED-1.91 (RM67162 536x240 QSPI)"
             depends on IDF_TARGET_ESP32S3
+        config OPZ_BOARD_CARDPUTER_ADV
+            bool "M5Stack Cardputer ADV (ESP32-S3FN8, no PSRAM, 1.14in ST7789V2 240x135)"
+            depends on IDF_TARGET_ESP32S3
     endchoice
     config OPZ_LCD_FLIP
         bool "Rotate the picture by 180 degrees"
-        depends on OPZ_BOARD_XIAO_ST7789
+        depends on OPZ_BOARD_XIAO_ST7789 || OPZ_BOARD_CARDPUTER_ADV
         default n
     config OPZ_DIAGNOSTICS
         bool "Collect diagnostics (frame/flush timing, heap, BLE) and log them periodically"

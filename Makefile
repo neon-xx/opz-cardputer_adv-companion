@@ -60,3 +60,15 @@ menuconfig-c6:
 flash-c6 monitor-c6:
 	@test -n "$(PORT)" || (echo "Specify PORT=/dev/cu.usbmodemXXXX" && exit 1)
 	$(C6_IDF) -p $(PORT) $(subst -c6,,$@)
+
+# M5Stack Cardputer ADV (ESP32-S3, no PSRAM). Own build dir and sdkconfig, like the C6.
+CARDPUTER_IDF = $(IDF_ENV) cd firmware && IDF_COMPONENT_MANAGER=0 idf.py -B build-cardputer -DOPZ_CARDPUTER=ON -DIDF_TARGET=esp32s3 -DSDKCONFIG=$(CURDIR)/firmware/sdkconfig.cardputer
+.PHONY: build-cardputer flash-cardputer monitor-cardputer menuconfig-cardputer
+build-cardputer:
+	$(CARDPUTER_IDF) build merge-bin -o opz_companion_merged.bin
+	@echo "Artifacts: firmware/build-cardputer/opz_companion_merged.bin (0x0), firmware/build-cardputer/opz_companion.bin (0x20000)"
+menuconfig-cardputer:
+	$(CARDPUTER_IDF) menuconfig
+flash-cardputer monitor-cardputer:
+	@test -n "$(PORT)" || (echo "Specify PORT=/dev/cu.usbmodemXXXX" && exit 1)
+	$(CARDPUTER_IDF) -p $(PORT) $(subst -cardputer,,$@)

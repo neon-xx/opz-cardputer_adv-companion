@@ -13,21 +13,25 @@ struct Status {
   const char* detail;
   int completed;
   Color color;
+  const char* brief = nullptr;  // shorter detail for narrow panels
 };
 
 Status status(const UiModel& m) {
   using P = opz::ConnectionPhase;
   switch (m.phase) {
     case P::Searching: return {"SEARCHING","LOOKING FOR OP-Z",0,pal::kBlue};
-    case P::Connecting: return {"CONNECTING","OPENING MIDI SESSION",1,pal::kBlue};
+    case P::Connecting: return {"CONNECTING","OPENING MIDI SESSION",1,pal::kBlue,"OPENING SESSION"};
     case P::Synchronizing: {
       const char* detail = m.receivingBank ? "RECEIVING PATTERN BANK" :
                            m.syncAnswered ? "WAITING FOR PATTERN BANK" :
                            m.syncStalled ? "NO REPLY FROM OP-Z" : "WAITING FOR OP-Z";
-      return {"SYNCING",detail,2,m.syncStalled ? pal::kRec : pal::kBlue};
+      const char* brief = m.receivingBank ? "RECEIVING BANK" : m.syncAnswered ? "WAITING FOR BANK" :
+                          m.syncStalled ? "NO REPLY" : nullptr;
+      return {"SYNCING",detail,2,m.syncStalled ? pal::kRec : pal::kBlue,brief};
     }
-    case P::Connected: return {"CONNECTED",m.live ? "PATTERN BANK READY" : "WAITING FOR PATTERN BANK",3,pal::kGreen};
-    case P::Reconnecting: return {"RECONNECTING","RESTORING MIDI LINK",1,pal::kBlue};
+    case P::Connected: return {"CONNECTED",m.live ? "PATTERN BANK READY" : "WAITING FOR PATTERN BANK",3,pal::kGreen,
+                                m.live ? "BANK READY" : "WAITING FOR BANK"};
+    case P::Reconnecting: return {"RECONNECTING","RESTORING MIDI LINK",1,pal::kBlue,"RESTORING LINK"};
     case P::Disconnected: return {"DISCONNECTED","OP-Z LINK LOST",0,pal::kRec};
   }
   return {"DISCONNECTED","OP-Z LINK LOST",0,pal::kRec};
@@ -92,7 +96,8 @@ void drawConnection(Scene& s) {
   while (size > 14 && Canvas::displayWidth(view.title,size)>textWidth) --size;
   c.display(labelX,top+22,view.title,size,pal::kInk,align);
   const int detail=top+size+37;
-  c.text(labelX,detail,view.detail,lab,pal::kDim3,align);
+  const char* detailText = view.brief && Canvas::textWidth(view.detail,lab) > textWidth ? view.brief : view.detail;
+  c.text(labelX,detail,detailText,lab,pal::kDim3,align);
   if (s.m.phase == opz::ConnectionPhase::Synchronizing) {
     const int progressY=detail+28, reserve=67;
     const int x0=wide ? labelX : r.x, slot=(textWidth-reserve)/20;

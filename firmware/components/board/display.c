@@ -112,10 +112,11 @@ static esp_err_t create_panel(void) {
   ESP_RETURN_ON_ERROR(esp_lcd_panel_swap_xy(s_panel, true), TAG, "swap");
 #if CONFIG_OPZ_LCD_FLIP
   ESP_RETURN_ON_ERROR(esp_lcd_panel_mirror(s_panel, false, true), TAG, "mirror");
+  ESP_RETURN_ON_ERROR(esp_lcd_panel_set_gap(s_panel, BOARD_LCD_FLIP_GAP_X, BOARD_LCD_FLIP_GAP_Y), TAG, "gap");
 #else
   ESP_RETURN_ON_ERROR(esp_lcd_panel_mirror(s_panel, true, false), TAG, "mirror");
+  ESP_RETURN_ON_ERROR(esp_lcd_panel_set_gap(s_panel, BOARD_LCD_GAP_X, BOARD_LCD_GAP_Y), TAG, "gap");
 #endif
-  ESP_RETURN_ON_ERROR(esp_lcd_panel_set_gap(s_panel, 0, BOARD_LCD_GAP), TAG, "gap");
   return esp_lcd_panel_disp_on_off(s_panel, true);
 }
 

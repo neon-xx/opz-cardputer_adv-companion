@@ -6,6 +6,6 @@ idf_component_register(SRCS ${OPZ_UI_SRCS}
                        INCLUDE_DIRS "${OPZ_ROOT}/ui/include"
                        PRIV_INCLUDE_DIRS "${OPZ_ROOT}/ui/src"
                        REQUIRES opz_core)
-if(IDF_TARGET STREQUAL "esp32c6")
+if(IDF_TARGET STREQUAL "esp32c6" OR CONFIG_OPZ_BOARD_CARDPUTER_ADV)
   target_compile_definitions(${COMPONENT_LIB} PRIVATE OPZ_SOFT_FLOAT_RENDERER=1)
 endif()

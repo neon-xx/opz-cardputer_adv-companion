@@ -1,3 +1,82 @@
+# OP-Z Companion for the M5Stack Cardputer ADV
+
+A port of [Delorfindel/opz-esp-companion](https://github.com/Delorfindel/opz-esp-companion) to the
+[M5Stack Cardputer ADV](https://docs.m5stack.com/en/core/Cardputer-Adv). It shows what your OP-Z is doing on the
+Cardputer's built-in 1.14" screen, over Bluetooth. **No soldering**: the Cardputer already has the screen, battery and
+USB-C.
+
+> [!NOTE]
+> **Status: builds, not yet tried on a Cardputer.** The firmware compiles cleanly with ESP-IDF v5.5.6, and all 44 UI
+> screens render correctly at 240×135 in the host renderer. It has not been flashed to real hardware yet, so see
+> [first boot checks](#first-boot-checks).
+
+## Install
+
+1. Build it (below), or take `opz-companion-cardputer-adv-full.bin` from a release if one is published.
+2. Open the [web installer](https://espressif.github.io/esptool-js/) in Chrome or Edge.
+3. Put the Cardputer in download mode: hold **G0** (the button next to the screen), then plug in USB-C or switch it on.
+4. Click **Connect**, pick the board, type `0x0` in **Flash Address**, choose the file and click **Program**.
+5. Reset or power-cycle the Cardputer. The screen shows `SEARCHING`.
+
+Then pair it as in [step 3](#step-3-pair-it-with-your-op-z) below: close the OP-Z app everywhere, turn on the OP-Z and
+press its pairing button once if nothing happens.
+
+To go back to M5Stack's launcher or other firmware, flash that firmware the same way.
+
+## Build
+
+You need ESP-IDF v5.5.x (`make bootstrap` installs v5.5.6 on macOS; any v5.5 install works on Linux):
+
+```sh
+make build-cardputer                              # firmware/build-cardputer/opz_companion_merged.bin
+make flash-cardputer PORT=/dev/cu.usbmodemXXXX    # or /dev/ttyACM0 on Linux
+make monitor-cardputer PORT=/dev/cu.usbmodemXXXX  # logs, 115200
+```
+
+The Cardputer build needs no downloads from the Espressif component registry. `make menuconfig-cardputer` →
+*OP-Z Companion* has the brightness (`OPZ_BRIGHTNESS`, default 128) and *Rotate the picture by 180 degrees*.
+
+| File | Flash address | Use |
+|---|---|---|
+| `firmware/build-cardputer/opz_companion_merged.bin` | `0x0` | First install. Erases the stored pairing |
+| `firmware/build-cardputer/opz_companion.bin` | `0x20000` | Update. Keeps the stored pairing |
+
+## What changed from upstream
+
+The Cardputer ADV's ESP32-S3FN8 has **no PSRAM**, unlike the S3 boards upstream targets. It uses the same design as
+the upstream XIAO ESP32-C6 build instead:
+
+- The pattern bank streams through a 2 MB `banks` flash partition (`partitions.cardputer.csv`) instead of PSRAM.
+- The UI rasterizes directly at panel density into one 240×135 framebuffer in internal RAM.
+- New board `OPZ_BOARD_CARDPUTER_ADV` in `board_config.h`. It uses ST7789V2 on SPI2: SCLK 36, MOSI 35, CS 37, DC 34,
+  RST 33 and backlight 38, with a panel offset of 40/53. Battery sense is on GPIO10.
+- `BOARD_FLASH_BANK` and `BOARD_XIAO_C6_ANTENNA` replace the C6-only checks in `app_main.cpp`, so any board without
+  PSRAM can use the flash-backed path. The XIAO C6 and XIAO S3 builds are unchanged and still compile.
+- Narrow screens: the connection page uses shorter status lines, and parameter names are shortened instead of
+  running into their values. At 320×170, the only visible change is one sync status line that used to overflow.
+
+The keyboard is not used yet. The companion is a display, as upstream.
+
+## First boot checks
+
+These are the things most likely to need a tweak on real hardware:
+
+| What you see | What to change |
+|---|---|
+| Picture upside down | menuconfig → *Rotate the picture by 180 degrees* |
+| Picture shifted by a line or two, or a stripe of noise at one edge | `BOARD_LCD_GAP_*` / `BOARD_LCD_FLIP_GAP_*` in `firmware/components/board/include/board_config.h` (try 52 ↔ 53) |
+| Red and blue swapped | `BOARD_LCD_BGR` set to 1 in the same file |
+| Restarts after connecting | Check the serial log: `min heap` is printed every 2 s. Internal RAM is tighter than on the C6 |
+| Wrong battery voltage in the log | `BOARD_BAT_DIVIDER` (the divider value is provisional) |
+
+Known rough edges at 240×135: some rare screens clip long text. These include the arpeggiator's pattern value, the
+ENVELOPE title, the motion page's "last note" panel and the bottom line of the project page.
+
+---
+
+*The original README follows. Its wiring, shopping list and power sections are for the XIAO build and do not apply
+to the Cardputer.*
+
 # OP-Z Embedded Companion
 
 **A small screen for your Teenage Engineering OP-Z that you can build yourself.** It connects over Bluetooth and shows

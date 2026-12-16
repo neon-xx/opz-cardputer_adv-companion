@@ -18,7 +18,7 @@
 #include "opz/companion.h"
 #include "ui/ui.h"
 
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
 #include "driver/gpio.h"
 #include "flash_bank.h"
 #include "ui/model.h"
@@ -69,13 +69,12 @@ struct BleSink : opz::SysExSink {
 
 double nowSec() { return (double)esp_timer_get_time() * 1e-6; }
 
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
 #ifdef OPZ_C6_REPLAY
 #include "replay.h"
 #endif
 static FlashBank bank;
 static uint16_t pixels[BOARD_LCD_W * BOARD_LCD_H];
-static_assert(BOARD_LCD_W == 320 && BOARD_LCD_H == 170);
 #endif
 
 [[noreturn]] void fatal(const char* what, uint16_t* fb) {
@@ -88,7 +87,7 @@ static_assert(BOARD_LCD_W == 320 && BOARD_LCD_H == 170);
   for (;;) vTaskDelay(portMAX_DELAY);
 }
 
-#if !CONFIG_IDF_TARGET_ESP32C6
+#if !BOARD_FLASH_BANK
 void* psram(size_t n, uint16_t* fb) {
   void* p = heap_caps_calloc(1, n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   if (!p) {
@@ -109,7 +108,7 @@ struct App {
 };
 App g;
 
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
 // Only the app task touches the live bank. A slow draw can skip an obsolete
 // visual snapshot, never delay the next MIDI packet or touch changing flash.
 struct Frame {
@@ -162,7 +161,7 @@ esp_err_t present(ui::Dirty d) {
 
 void appTask(void*) {
   opz::Companion& comp = *g.companion;
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
   static Frame frame;
 #else
   ui::Ui& ui = *g.ui;
@@ -214,7 +213,7 @@ void appTask(void*) {
     }
 
     applyLink(g_link.load());
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
     const bool pendingFrame = comp.state().revision != lastRev || animating.load();
 #else
     const bool pendingFrame = comp.state().revision != lastRev || ui.animating();
@@ -223,7 +222,7 @@ void appTask(void*) {
       // Keep fractional ticks across consecutive frames. Never replay a backlog.
       nextFrame = (now - nextFrame < kFrameInterval ? nextFrame : now) + kFrameInterval;
       lastRev = comp.state().revision;
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
       frame.now = now;
       ui::buildModel(frame.model, comp.state(), now);
       xQueueOverwrite(frameQueue, &frame);
@@ -244,14 +243,14 @@ void appTask(void*) {
 #endif
     }
 
-#if CONFIG_OPZ_DIAGNOSTICS || CONFIG_IDF_TARGET_ESP32C6
+#if CONFIG_OPZ_DIAGNOSTICS || BOARD_FLASH_BANK
     if (now - lastStat >= 2.0) {
       blemidi::Stats bs = blemidi::stats();
       ui::Diagnostics dg;
 #ifdef CONFIG_OPZ_DIAGNOSTICS
       dg.enabled = true;
 #endif
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
       frames = draws.exchange(0);
       frameMsAcc = drawUs.exchange(0) * 1e-3;
       flushMsAcc = flushUs.exchange(0) * 1e-3;
@@ -265,7 +264,7 @@ void appTask(void*) {
       dg.bleMalformed = dec.stats().malformed;
       dg.bleBytesPerSec = (uint32_t)((bs.bytesIn - g_lastBytes) / (now - lastStat));
       g_lastBytes = bs.bytesIn;
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
       frame.diag = dg;
       ESP_LOGI(TAG, "render stack spare %u last paint %u us track %d page %d",
                unsigned(uxTaskGetStackHighWaterMark(renderer)), unsigned(lastPaintUs.load()),
@@ -315,12 +314,14 @@ extern "C" void app_main(void) {
   battery_init();
 
   opz::SyncStorage st;
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
+#if BOARD_XIAO_C6_ANTENNA
   // Seeed XIAO C6 onboard antenna: enable RF switch and select ceramic antenna.
   for (auto pin : {GPIO_NUM_3, GPIO_NUM_14}) {
     ESP_ERROR_CHECK(gpio_set_direction(pin, GPIO_MODE_OUTPUT));
     ESP_ERROR_CHECK(gpio_set_level(pin, 0));
   }
+#endif
   g.fb = pixels;
   g.panel = pixels;
   if (!bank.init()) fatal("bank partition unavailable", g.fb);
@@ -364,12 +365,12 @@ extern "C" void app_main(void) {
   cfg.onLink = onLink;
   if (blemidi::start(cfg) != ESP_OK) fatal("BLE start failed", g.fb);
 
-#if CONFIG_IDF_TARGET_ESP32C6
+#if BOARD_FLASH_BANK
   frameQueue = xQueueCreate(1, sizeof(Frame));
   if (!frameQueue || xTaskCreate(renderTask, "opz_render", 12288, nullptr, 3, &renderer) != pdPASS)
     fatal("render task allocation failed", g.fb);
 #endif
-  // Core 1 on S3, core 0 on C6, priority 5: far below the NimBLE host and controller tasks.
+  // Last core: core 1 on S3, core 0 on C6, priority 5: far below the NimBLE host and controller tasks.
   if (xTaskCreatePinnedToCore(appTask, "opz_app", 12288, nullptr, 5, nullptr, portNUM_PROCESSORS - 1) != pdPASS) {
     fatal("app task allocation failed", g.fb);
   }

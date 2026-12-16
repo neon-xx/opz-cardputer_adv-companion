@@ -1,0 +1,26 @@
+# OP-Z Companion on the M5Stack Cardputer ADV (Stamp-S3A: ESP32-S3FN8, 8 MB flash, no PSRAM). IDF v5.5.x.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_OPZ_BOARD_CARDPUTER_ADV=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.cardputer.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.cardputer.csv"
+
+# No PSRAM on this module: banks stream through the "banks" flash partition, buffers stay internal.
+CONFIG_SPIRAM=n
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_INTERNAL=y
+
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_CXX_RTTI=n
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# The Cardputer has a big battery and a light switch: keep the backlight moderate by default.
+CONFIG_OPZ_BRIGHTNESS=128
+
+# NimBLE central keys live in components/ble_midi_central/sdkconfig.fragment (merged by CMakeLists.txt).

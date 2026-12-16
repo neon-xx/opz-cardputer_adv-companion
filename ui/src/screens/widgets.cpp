@@ -110,8 +110,15 @@ void drawParam(Canvas& c, const Layout& l, Rect r, const ParamView& p, Color col
   while (r.h < 60 && height > 14 && !fits(height)) --height;
   // one row: name left, value right, bar under both; a long name with a long value stacks instead
   if (r.h < 60 && (fits(height) || r.h - th - 13 < 14)) {
+    // Narrow panels: shorten the name rather than letting it run into the value.
+    char name[16];
+    snprintf(name, sizeof name, "%s", p.name);
+    for (size_t n = strlen(name); n > 3 && !fits(height); ) {
+      name[--n] = 0;
+      if (Canvas::displayWidth(value, height) + Canvas::textWidth(name, l.lab) + 8 < r.w) break;
+    }
     c.display(r.x1(), r.y, value, height, p.valid ? color : pal::kDim2, Align::Right);
-    c.text(r.x, r.y + height - th, p.name, l.lab, touched ? pal::kInk : pal::kDim3);
+    c.text(r.x, r.y + height - th, name, l.lab, touched ? pal::kInk : pal::kDim3);
     drawRuler(c, r.x, r.x1() - 1, r.y1() - 1, p.valid ? p.value : -1, color, p.bipolar);
     if (touched) c.fillRect(r.x - 6, r.y + height - th, 2, th, color);
     return;
