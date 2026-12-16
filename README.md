@@ -6,10 +6,10 @@ Cardputer's built-in 1.14" screen, over Bluetooth. **No soldering**: the Cardput
 USB-C.
 
 > [!NOTE]
-> **Status: tested on a real Cardputer ADV (v0.2.7).** The display, the Bluetooth link to the OP-Z, keyboard notes,
-> track selection and play/stop work so far. Known issue: the mixer screen shows mutes but not levels, because the
-> OP-Z doesn't seem to send them over this connection. If something else looks off, see
-> [troubleshooting](#troubleshooting).
+> **Status: tested on a real Cardputer ADV (v0.2.9).** The display, the Bluetooth link to the OP-Z, keyboard notes,
+> track selection and play/stop work so far. Known issue: the mixer page is still buggy. The OP-Z sends its levels
+> only once after it boots, then on change, so the Cardputer shows the last ones it saw as "LAST KNOWN GAIN".
+> If something else looks off, see [troubleshooting](#troubleshooting).
 
 ## Install
 
