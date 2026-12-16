@@ -279,9 +279,9 @@ void drawTempo(Scene& s) {
   }
   const int swingY = baseline+35;
   c.text(beat.x,swingY,"SWING",l.lab,pal::kDim3);
-  // Global byte 561: 127 is no swing; shown as -127..127 around it, as on the OP-Z.
+  // Global byte 561: 127 is no swing. Shown step for step around it (-127..+128), 0 = no swing.
   if (m.swingKnown) {
-    const int sw = std::min(127, static_cast<int>(m.swing) - 127);
+    const int sw = static_cast<int>(m.swing) - 127;
     snprintf(b,sizeof b,sw > 0 ? "+%d" : "%d",sw);
   }
   else snprintf(b,sizeof b,"--");
