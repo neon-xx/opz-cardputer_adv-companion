@@ -39,7 +39,9 @@ class NoteKeys {
   static constexpr int kVelocities[] = {20, 40, 60, 80, 100, 127};
   static constexpr int kDefaultVelocityIndex = 4;
   static constexpr int kFallbackTrack = 5;      // LEAD, when the OP-Z has a non-instrument track selected
-  static constexpr uint8_t kSelectTrackCC = 102;  // OP-Z MIDI guide: "active track | 102 | 0 | 0-15"
+  // OP-Z MIDI guide: "active track | 102 | 0 | 0-15". On a real OP-Z the value is the track number counted
+  // from 1 (value 1 selects track 1), as confirmed with a Launchkey set up to select tracks.
+  static constexpr uint8_t kSelectTrackCC = 102;
   static constexpr uint8_t kSelectTrackChannel = 0;  // MIDI channel 1
 
   struct View {

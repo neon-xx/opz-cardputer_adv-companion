@@ -47,7 +47,7 @@ in a DAW:
 | `W E` `T Y U` `O P` | Black keys: C# D#, F# G# A#, C# D# |
 | `Z` / `X` | Octave down / up (A plays C4 to start) |
 | `C` / `V` | Velocity down / up: 20, 40, 60, 80, **100**, 127 |
-| `1`–`8` | Select that track (KICK … CHORD) on the OP-Z itself, with CC 102 on channel 1 |
+| `1`–`8` | Select that track (KICK … CHORD) on the OP-Z itself: CC 102 on channel 1, value = track number |
 | `ENTER` | All notes off |
 | `SPACE` | Play / stop the OP-Z (MIDI start / stop) |
 

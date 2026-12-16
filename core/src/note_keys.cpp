@@ -96,7 +96,7 @@ void NoteKeys::key(int row, int col, bool down, const NoteTarget& t, bool linked
       break;
     case KeyAction::SelectTrack:
       // Ask the OP-Z to select the track. Route notes there at once, before it reports the change.
-      if (linked) sendMsg(0xB0 | kSelectTrackChannel, kSelectTrackCC, static_cast<uint8_t>(b.value));
+      if (linked) sendMsg(0xB0 | kSelectTrackChannel, kSelectTrackCC, static_cast<uint8_t>(b.value + 1));
       if (t.selectedTrack != b.value) {
         requested_ = b.value;
         requestedFrom_ = t.selectedTrack;

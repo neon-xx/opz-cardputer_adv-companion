@@ -114,7 +114,7 @@ TEST_CASE("note keys: number keys send CC 102 on channel 1 and route notes befor
   Out out;
   NoteKeys k(Out::send, &out);
   press(k, kEight, selected(2));
-  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 102, 7});
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 102, 8});  // track 8 is value 8
   CHECK(k.view().track == 7);
   press(k, kA, selected(2));  // OP-Z has not reported yet: still goes to CHORD
   CHECK(out.msgs.back()[0] == 0x97);
@@ -126,7 +126,7 @@ TEST_CASE("note keys: number keys send CC 102 on channel 1 and route notes befor
   CHECK(out.msgs.back()[0] == 0x91);
   release(k, kA, selected(1));
   press(k, kOne, selected(1));
-  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 102, 0});
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 102, 1});
   press(k, kTick, selected(0));  // backtick does nothing now
   CHECK(k.view().track == 0);
 }
