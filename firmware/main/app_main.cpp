@@ -429,9 +429,11 @@ extern "C" void app_main(void) {
   if (blemidi::start(cfg) != ESP_OK) fatal("BLE start failed", g.fb);
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
   // No PSRAM and ~22 KB left at run time: measured use is ~2.4 KB (render) and ~4.3 KB (app), so smaller stacks.
-  constexpr uint32_t kRenderStack = 6144, kAppStack = 8192;
+  [[maybe_unused]] constexpr uint32_t kRenderStack = 6144;
+  constexpr uint32_t kAppStack = 8192;
 #else
-  constexpr uint32_t kRenderStack = 12288, kAppStack = 12288;
+  [[maybe_unused]] constexpr uint32_t kRenderStack = 12288;  // only boards without PSRAM render in a task
+  constexpr uint32_t kAppStack = 12288;
 #endif
 #if BOARD_FLASH_BANK
   frameQueue = xQueueCreate(1, sizeof(Frame));
