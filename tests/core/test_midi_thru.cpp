@@ -140,6 +140,7 @@ TEST_CASE("midi thru: parameter CCs on channel 1 follow the selected track") {
   CHECK(out.msgs[3] == std::vector<uint8_t>{0xB2, 33, 1});    // other channels untouched
   CHECK(out.msgs[4] == std::vector<uint8_t>{0x90, 60, 100});  // notes: the OP-Z redirects those itself
   CHECK(t.stats().redirected == 2);
+  CHECK(t.stats().lastChannel == 2);  // the last relative CC went out on channel 3
 }
 
 TEST_CASE("midi thru: no redirect when the track is unknown, is track 1, or in straight-thru mode") {

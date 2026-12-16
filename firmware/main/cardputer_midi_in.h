@@ -23,7 +23,7 @@ constexpr uart_port_t kUart = UART_NUM_1;
 constexpr int kBaud = 31250;
 
 inline std::atomic<uint32_t> forwarded{0}, converted{0}, dropped{0}, failed{0}, bytes{0}, redirected{0};
-// Last relative CC: seen counter, and cc | in << 8 | (out + 1) << 16 (out + 1 = 0: dropped), for the screen.
+// Last relative CC: seen counter, and cc | in << 8 | (out + 1) << 16 | channel << 24 (out + 1 = 0: dropped).
 inline std::atomic<uint32_t> relativeSeen{0}, relativeLast{0};
 
 // A note-off must not get lost when BLE buffers are briefly full: retry a few times, 1 ms apart.
@@ -57,7 +57,8 @@ inline void task(void*) {
     dropped.store(s.dropped);
     failed.store(s.failed);
     redirected.store(s.redirected);
-    relativeLast.store(uint32_t(s.lastCc) | uint32_t(s.lastIn) << 8 | uint32_t(s.lastOut + 1) << 16);
+    relativeLast.store(uint32_t(s.lastCc) | uint32_t(s.lastIn) << 8 | uint32_t(s.lastOut + 1) << 16 |
+                       uint32_t(s.lastChannel) << 24);
     relativeSeen.store(s.relativeSeen);
   }
 }
@@ -91,10 +92,12 @@ struct Relative {
   uint32_t seen;
   uint8_t cc, in;
   int16_t out;  // -1: dropped
+  uint8_t channel;  // 0-15, as sent
 };
 inline Relative lastRelative() {
   const uint32_t v = detail::relativeLast.load();
-  return {detail::relativeSeen.load(), uint8_t(v), uint8_t(v >> 8), int16_t(int((v >> 16) & 0xFF) - 1)};
+  return {detail::relativeSeen.load(), uint8_t(v), uint8_t(v >> 8), int16_t(int((v >> 16) & 0xFF) - 1),
+          uint8_t((v >> 24) & 0x0F)};
 }
 
 inline void logStats() {

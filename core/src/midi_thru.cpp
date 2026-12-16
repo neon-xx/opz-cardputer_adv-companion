@@ -102,6 +102,7 @@ void MidiThru::feed(uint8_t b) {
     msg[0] = static_cast<uint8_t>(0xB0 | activeChannel_);
     stats_.redirected++;
   }
+  if (relative) stats_.lastChannel = msg[0] & 0x0F;
   emit(msg, len);
 }
 

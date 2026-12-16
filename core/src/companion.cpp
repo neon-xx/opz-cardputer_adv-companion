@@ -489,14 +489,16 @@ struct Companion::Impl {
   // The OP-Z reports its selected track ($03) and page ($06) only when a key is pressed, so after connecting
   // both can stay unknown. The dials only change the selected track, on its current page: the parameter a dial
   // moved (a CC, or the changed byte of a $0E sound message) tells both.
+  // A parameter that changes on the selected track (a dial, or a CC from an external controller) also shows its
+  // page, so the screen follows what is being edited. Changes on other tracks leave the page alone.
   void adoptDialTrack(size_t t, size_t param) {
     if (st.panel.track < 0) st.panel.track = static_cast<int8_t>(t);
-    if (!st.panel.pageKnown) {
-      static constexpr int8_t kPageOfParam[kSoundParams] = {0, 0, 1, 1, 1, 1, 3, 3, 0, 0, 3, 3, -1, 2, 2, 2, 2, -1};
-      if (kPageOfParam[param] >= 0) {
-        st.panel.page = static_cast<uint8_t>(kPageOfParam[param]);
-        st.panel.pageKnown = true;
-      }
+    if (static_cast<size_t>(st.panel.track) != t) return;
+    if (st.panel.pageKnown && t >= 8) return;  // FX, TAPE, MASTER...: pages map differently, keep the OP-Z's
+    static constexpr int8_t kPageOfParam[kSoundParams] = {0, 0, 1, 1, 1, 1, 3, 3, 0, 0, 3, 3, -1, 2, 2, 2, 2, -1};
+    if (kPageOfParam[param] >= 0) {
+      st.panel.page = static_cast<uint8_t>(kPageOfParam[param]);
+      st.panel.pageKnown = true;
     }
   }
 

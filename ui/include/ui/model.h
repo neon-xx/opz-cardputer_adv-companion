@@ -71,6 +71,7 @@ struct KeysView {
   bool monitor = false;        // show the last relative CC from MIDI IN instead
   uint8_t monitorCc = 0, monitorIn = 0;
   int16_t monitorOut = -1;     // value sent to the OP-Z, -1: dropped
+  uint8_t monitorChannel = 0;  // MIDI channel it was sent on, 0-15
 };
 
 struct UiModel {

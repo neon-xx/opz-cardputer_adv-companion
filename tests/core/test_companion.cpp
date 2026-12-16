@@ -783,3 +783,18 @@ TEST_CASE("seeded mixer levels show as stale and never replace fresh ones") {
   CHECK(s.levelsStale);
   CHECK(s.panel.levels[15] == 16);
 }
+
+TEST_CASE("a parameter change on the selected track shows its page, other tracks do not move it") {
+  Rig r;
+  r.sync();
+  const OpzState& s = r.st();
+  r.feed(rig::mk(0x03, {0x00, 0x05}));  // LEAD selected
+  r.feed({0xB5, 15, 40});               // CC 15 (pan): the SEND page
+  CHECK(s.panel.page == 3);
+  r.feed({0xB5, 3, 99});  // CC 3 (filter): page 1
+  CHECK(s.panel.page == 0);
+  r.feed({0xB5, 5, 99});  // CC 5 (attack): the envelope page
+  CHECK(s.panel.page == 1);
+  r.feed({0xB2, 15, 70});  // SNARE's pan: not the selected track
+  CHECK(s.panel.page == 1);
+}

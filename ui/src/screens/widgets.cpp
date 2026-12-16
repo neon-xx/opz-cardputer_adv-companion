@@ -49,7 +49,8 @@ void drawKeysOverlay(Scene& s) {
     char left[24], right[24];
     snprintf(left, sizeof left, "MIDI IN CC %u", static_cast<unsigned>(k.monitorCc));
     if (k.monitorOut < 0) snprintf(right, sizeof right, "%u DROPPED", static_cast<unsigned>(k.monitorIn));
-    else snprintf(right, sizeof right, "%u TO OP-Z %d", static_cast<unsigned>(k.monitorIn), k.monitorOut);
+    else snprintf(right, sizeof right, "%u TO CH%u: %d", static_cast<unsigned>(k.monitorIn),
+                  static_cast<unsigned>(k.monitorChannel) + 1, k.monitorOut);
     c.text(s.L.m, y + 8, left, lab, pal::kInk);
     c.text(s.L.w - s.L.m, y + 8, right, lab, k.monitorOut < 0 ? pal::kWarn : pal::kGreen, Align::Right);
     return;

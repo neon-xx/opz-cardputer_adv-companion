@@ -276,6 +276,7 @@ void appTask(void*) {
       frame.model.keys.monitorCc = rel.cc;
       frame.model.keys.monitorIn = rel.in;
       frame.model.keys.monitorOut = rel.out;
+      frame.model.keys.monitorChannel = rel.channel;
       lastKeysShow = keysShow;
       lastKeyView = keyView;
 #endif

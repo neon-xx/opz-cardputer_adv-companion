@@ -33,7 +33,7 @@ class MidiThru {
     uint32_t failed = 0;     // send returned false
     // The last relative CC (32-49) seen, for an on-screen monitor: number, value received, value sent (-1 none).
     uint32_t relativeSeen = 0;
-    uint8_t lastCc = 0, lastIn = 0;
+    uint8_t lastCc = 0, lastIn = 0, lastChannel = 0;  // lastChannel: 0-15, as sent
     int16_t lastOut = -1;
   };
 
