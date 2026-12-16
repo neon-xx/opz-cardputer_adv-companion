@@ -400,3 +400,16 @@ TEST_CASE("XIAO strips reproduce full RGB565 frames including transitions and un
     }
   }
 }
+
+TEST_CASE("page: assumed SOUND until the OP-Z reports one") {
+  opz::OpzState st;
+  st.panel.track = 4;
+  st.panel.pageKnown = false;
+  ui::UiModel m;
+  ui::buildModel(m, st, 0.0);
+  CHECK(m.page == 0);
+  st.panel.pageKnown = true;
+  st.panel.page = 2;
+  ui::buildModel(m, st, 0.0);
+  CHECK(m.page == 2);
+}

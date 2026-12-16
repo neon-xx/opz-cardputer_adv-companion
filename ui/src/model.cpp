@@ -118,7 +118,9 @@ void buildModel(UiModel& m, const OpzState& s, double now) {
   m.patternStep = s.playhead.patternStep();
 
   m.track = pn.track;
-  m.page = pn.pageKnown && pn.page < 4 ? static_cast<int8_t>(pn.page) : -1;
+  // The OP-Z reports the page ($06) only when a key or the page changes, and its opening burst does not include
+  // it. It resets to the first page on every track change, so assume SOUND until told (a dial turn corrects it).
+  m.page = !pn.pageKnown ? 0 : pn.page < 4 ? static_cast<int8_t>(pn.page) : -1;
   m.mixerKey = pn.mixerKey;
   m.projectKey = pn.projectKey;
   m.tempoKey = pn.tempoKey;

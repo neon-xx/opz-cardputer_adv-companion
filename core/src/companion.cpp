@@ -254,12 +254,18 @@ struct Companion::Impl {
       previous = fromBank;
     }
     int8_t changed = -1;
+    int differences = 0;
     if (previous) {
-      for (size_t i = 0; i < kSoundParams && changed < 0; i++)
-        if (previous[i] != v[i]) changed = static_cast<int8_t>(i);
+      for (size_t i = 0; i < kSoundParams; i++)
+        if (previous[i] != v[i]) {
+          if (changed < 0) changed = static_cast<int8_t>(i);
+          differences++;
+        }
     }
     std::memcpy(st.sound[track], v, kSoundParams);
     st.soundValid[track] = true;
+    // Exactly one parameter moved: a dial on this track. (Against the saved project many can differ.)
+    if (differences == 1) adoptDialTrack(track, static_cast<size_t>(changed));
     st.lastParamChange[track] = now;
     st.lastParamTrack = static_cast<int8_t>(track);
     st.lastParamChanged = changed < 0 ? 0xFF : static_cast<uint8_t>(changed);
@@ -468,7 +474,8 @@ struct Companion::Impl {
   }
 
   // The OP-Z reports its selected track ($03) and page ($06) only when a key is pressed, so after connecting
-  // both can stay unknown. The dials only change the selected track, on its current page: a dial's CC tells both.
+  // both can stay unknown. The dials only change the selected track, on its current page: the parameter a dial
+  // moved (a CC, or the changed byte of a $0E sound message) tells both.
   void adoptDialTrack(size_t t, size_t param) {
     if (st.panel.track < 0) st.panel.track = static_cast<int8_t>(t);
     if (!st.panel.pageKnown) {

@@ -734,3 +734,20 @@ TEST_CASE("a dial CC names the selected track and page until the OP-Z reports th
   r.feed(rig::mk(0x03, {0x00, 0x03}));  // the OP-Z's own report wins
   CHECK(s.panel.track == 3);
 }
+
+TEST_CASE("a $0E sound change names the page while the OP-Z has not reported it") {
+  Rig r;
+  r.sync();
+  const OpzState& s = r.st();
+  REQUIRE_FALSE(s.panel.pageKnown);
+  Bytes snd = {6};
+  for (int i = 0; i < 18; i++) snd.push_back(40);
+  r.feed(rig::mk(0x0E, snd));  // first message: the whole row differs from the bank, so no guess
+  CHECK_FALSE(s.panel.pageKnown);
+  r.feed(rig::mk(0x03, {0x00, 0x06}));
+  snd[1 + 13] = 90;  // param 13, LFO depth: the LFO page
+  r.feed(rig::mk(0x0E, snd));
+  CHECK(s.panel.pageKnown);
+  CHECK(s.panel.page == 2);
+  CHECK(s.panel.track == 6);
+}

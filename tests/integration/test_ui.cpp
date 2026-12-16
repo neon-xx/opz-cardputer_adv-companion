@@ -29,7 +29,7 @@ TEST_CASE("ui: renders the connection screen, then the instrument screen, into a
   session.step(14);
   CHECK(std::string(session.ui().screenName()) == "instrument");
   CHECK(session.model().live);
-  CHECK(session.model().page == -1);
+  CHECK(session.model().page == 0);  // no $06 yet: SOUND assumed
   CHECK(litPixels(session.pixels()) > 100);
   // Ui::update contract: true when something visible changed, false when idle
   ui::Ui& u = session.ui();
@@ -112,7 +112,7 @@ TEST_CASE("ui: a dropped link leaves the instrument screens; reconnect brings th
   CHECK(session.state().phase == opz::ConnectionPhase::Connected);
   CHECK(std::string(session.ui().screenName()) == "instrument");
   CHECK(session.model().live);
-  CHECK(session.model().page == -1);
+  CHECK(session.model().page == 0);  // no $06 yet: SOUND assumed
 }
 
 TEST_CASE("ui: model mirrors the replica (selection, page, parameters, mixer level, mutes, notes)") {
