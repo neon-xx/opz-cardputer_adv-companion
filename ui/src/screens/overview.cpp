@@ -161,21 +161,18 @@ void drawMixer(Scene& s) {
   const auto& l = s.L;
   const Rect r{l.m,l.header.y1()+11,l.w-2*l.m,l.h-l.header.y1()-22};
   const int selected = s.m.track;
-  c.text(r.x,r.y,"SET GAIN",l.lab,pal::kOk);
-  if (selected >= 0) {
+  // The OP-Z sends the levels only when one changes: holding MIXER and turning a group dial (drum, synth,
+  // punch, master) should send them all. Until then say so, and still show the mutes.
+  bool anyLevel = false;
+  for (const auto& tv : s.m.tracks) anyLevel |= tv.levelKnown;
+  c.text(r.x,r.y,anyLevel ? "SET GAIN" : "TURN A DIAL TO SHOW LEVELS",l.lab,anyLevel ? pal::kOk : pal::kDim3);
+  if (selected >= 0 && anyLevel) {
     char level[8];
     const auto& tv=s.m.tracks[selected];
     if (tv.levelKnown) snprintf(level,sizeof level,"%02u",static_cast<unsigned>(tv.level));
     else snprintf(level,sizeof level,"--");
     c.display(r.x1(),r.y-3,level,26,trackColor(selected),Align::Right);
     c.icon(r.x1()-Canvas::displayWidth(level,26)-10,r.y+4,selected,14,pal::kDim3,Align::Right);
-  }
-  bool anyLevel = false;
-  for (const auto& tv : s.m.tracks) anyLevel |= tv.levelKnown;
-  if (!anyLevel) {
-    // The OP-Z sends the mixer levels only when one changes.
-    c.text(r.x+r.w/2,r.y+r.h/2,"MOVE A LEVEL ON THE OP-Z",l.lab,pal::kDim3,Align::Center);
-    return;
   }
   const int rowCount = r.w >= 250 ? 1 : 2;
   const int perRow = 16/rowCount, bandHeight = (r.h-35)/rowCount;
