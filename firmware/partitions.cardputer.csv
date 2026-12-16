@@ -1,5 +1,9 @@
-# Name,   Type, SubType, Offset,  Size
-nvs,      data, nvs,     0x9000,  0x10000
-phy_init, data, phy,     0x19000, 0x1000
-factory,  app,  factory, 0x20000, 0x300000
-banks,    data, 0x40,    0x320000, 0x200000
+# Name,   Type, SubType, Offset,   Size
+# Also used by M5Launcher (bmorcelli/Launcher). Launcher keeps only FAT/SPIFFS/LittleFS data partitions and sizes the
+# app slot to the image, so "banks" is typed spiffs (its contents are raw, not a filesystem) and sized exactly:
+# two 16-pattern slots of 24 KiB-aligned patterns = 0xC0000. tools/make_cardputer_bin.py marks it non-empty so
+# Launcher keeps the declared size instead of its 0x70000 default.
+nvs,      data, nvs,     0x9000,   0x10000
+phy_init, data, phy,     0x19000,  0x1000
+factory,  app,  factory, 0x20000,  0x100000
+banks,    data, spiffs,  0x120000, 0xC0000

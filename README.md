@@ -12,23 +12,36 @@ USB-C.
 
 ## Install
 
-1. Build it (below), or take `opz-companion-cardputer-adv-full.bin` from a release if one is published.
-2. Open the [web installer](https://espressif.github.io/esptool-js/) in Chrome or Edge.
-3. Put the Cardputer in download mode: hold **G0** (the button next to the screen), then plug in USB-C or switch it on.
-4. Click **Connect**, pick the board, type `0x0` in **Flash Address**, choose the file and click **Program**.
-5. Reset or power-cycle the Cardputer. The screen shows `SEARCHING`.
+There is one file, `opz-companion-cardputer-adv.bin`. Build it (below) or take it from a release if one is published.
 
-Then pair it as in [step 3](#step-3-pair-it-with-your-op-z) below: close the OP-Z app everywhere, turn on the OP-Z and
+### With M5Launcher
+
+1. Copy `opz-companion-cardputer-adv.bin` to the SD card, or upload it from Launcher's web UI.
+2. In Launcher, choose **SD**, pick the file and install it. Launcher keeps its own partitions and adds a 768 KB
+   `banks` partition, where the companion stores the OP-Z project.
+3. Start it from Launcher. The screen shows `SEARCHING`.
+
+### Without Launcher
+
+1. Open the [web installer](https://espressif.github.io/esptool-js/) in Chrome or Edge.
+2. Put the Cardputer in download mode: hold **G0** (the button next to the screen), then plug in USB-C or switch it on.
+3. Click **Connect**, pick the board, type `0x0` in **Flash Address**, choose the file and click **Program**.
+4. Reset or power-cycle the Cardputer. The screen shows `SEARCHING`.
+
+This replaces Launcher if it was installed. To update later without forgetting the OP-Z pairing, flash
+`opz-companion-cardputer-adv-update.bin` at `0x20000`.
+
+### Pairing
+
+Pair it as in [step 3](#step-3-pair-it-with-your-op-z) below: close the OP-Z app everywhere, turn on the OP-Z and
 press its pairing button once if nothing happens.
-
-To go back to M5Stack's launcher or other firmware, flash that firmware the same way.
 
 ## Build
 
 You need ESP-IDF v5.5.x (`make bootstrap` installs v5.5.6 on macOS; any v5.5 install works on Linux):
 
 ```sh
-make build-cardputer                              # firmware/build-cardputer/opz_companion_merged.bin
+make build-cardputer                              # firmware/build-cardputer/opz-companion-cardputer-adv.bin
 make flash-cardputer PORT=/dev/cu.usbmodemXXXX    # or /dev/ttyACM0 on Linux
 make monitor-cardputer PORT=/dev/cu.usbmodemXXXX  # logs, 115200
 ```
@@ -36,17 +49,19 @@ make monitor-cardputer PORT=/dev/cu.usbmodemXXXX  # logs, 115200
 The Cardputer build needs no downloads from the Espressif component registry. `make menuconfig-cardputer` →
 *OP-Z Companion* has the brightness (`OPZ_BRIGHTNESS`, default 128) and *Rotate the picture by 180 degrees*.
 
-| File | Flash address | Use |
-|---|---|---|
-| `firmware/build-cardputer/opz_companion_merged.bin` | `0x0` | First install. Erases the stored pairing |
-| `firmware/build-cardputer/opz_companion.bin` | `0x20000` | Update. Keeps the stored pairing |
+| File | Use |
+|---|---|
+| `firmware/build-cardputer/opz-companion-cardputer-adv.bin` | M5Launcher, or esptool at `0x0` (erases the pairing) |
+| `firmware/build-cardputer/opz-companion-cardputer-adv-update.bin` | esptool at `0x20000`, without Launcher (keeps the pairing) |
 
 ## What changed from upstream
 
 The Cardputer ADV's ESP32-S3FN8 has **no PSRAM**, unlike the S3 boards upstream targets. It uses the same design as
 the upstream XIAO ESP32-C6 build instead:
 
-- The pattern bank streams through a 2 MB `banks` flash partition (`partitions.cardputer.csv`) instead of PSRAM.
+- The pattern bank streams through a 768 KB `banks` flash partition (`partitions.cardputer.csv`) instead of PSRAM.
+  It is typed `spiffs` and marked non-empty by `tools/make_cardputer_bin.py`, because M5Launcher only keeps
+  FAT/SPIFFS/LittleFS data partitions and shrinks empty ones to its default size.
 - The UI rasterizes directly at panel density into one 240×135 framebuffer in internal RAM.
 - New board `OPZ_BOARD_CARDPUTER_ADV` in `board_config.h`. It uses ST7789V2 on SPI2: SCLK 36, MOSI 35, CS 37, DC 34,
   RST 33 and backlight 38, with a panel offset of 40/53. Battery sense is on GPIO10.

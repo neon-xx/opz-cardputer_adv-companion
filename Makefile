@@ -66,7 +66,10 @@ CARDPUTER_IDF = $(IDF_ENV) cd firmware && IDF_COMPONENT_MANAGER=0 idf.py -B buil
 .PHONY: build-cardputer flash-cardputer monitor-cardputer menuconfig-cardputer
 build-cardputer:
 	$(CARDPUTER_IDF) build merge-bin -o opz_companion_merged.bin
-	@echo "Artifacts: firmware/build-cardputer/opz_companion_merged.bin (0x0), firmware/build-cardputer/opz_companion.bin (0x20000)"
+	python3 tools/make_cardputer_bin.py firmware/build-cardputer/opz_companion_merged.bin firmware/build-cardputer/opz-companion-cardputer-adv.bin
+	cp firmware/build-cardputer/opz_companion.bin firmware/build-cardputer/opz-companion-cardputer-adv-update.bin
+	@echo "Artifacts: firmware/build-cardputer/opz-companion-cardputer-adv.bin (esptool at 0x0, or M5Launcher)"
+	@echo "           firmware/build-cardputer/opz-companion-cardputer-adv-update.bin (esptool at 0x20000, keeps pairing)"
 menuconfig-cardputer:
 	$(CARDPUTER_IDF) menuconfig
 flash-cardputer monitor-cardputer:
