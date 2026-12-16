@@ -141,9 +141,10 @@ void synth(const Graphic& g, bool bass) {
       const int taper = 10977 + ((5407*sineQ14(32768*i/samples)) >> 14);
       const int u = left + 12124*i/samples;
       const int v = base + ((((wave*gain) >> 14)*taper) >> 14);
-      // Normalized Q14 to panel Q6, including the 2/3 layout scale.
-      const int x = (p.r.x*16384 + u*p.r.w + 192)/384;
-      const int y = (p.r.y*16384 + v*p.r.h + 192)/384;
+      // Normalized Q14 to panel Q6, including the layout scale (384 at the C6's 2/3).
+      constexpr int toQ6 = 256*kRenderDen/kRenderNum;
+      const int x = (p.r.x*16384 + u*p.r.w + toQ6/2)/toQ6;
+      const int y = (p.r.y*16384 + v*p.r.h + toQ6/2)/toQ6;
       if (i) p.c.strokeQ6(priorX, priorY, x, y, z ? 48 : 83, color);
       if (z == 0 && i == 38) marker = {u/16384.0f, v/16384.0f};
       priorX = x; priorY = y;

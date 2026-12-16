@@ -65,7 +65,8 @@ int root(unsigned v) {
 // Keep the reference layout grid, but rasterize directly at panel density.
 inline int pixel(int x) {
 #ifdef OPZ_SOFT_FLOAT_RENDERER
-  return (2*x + (x < 0 ? -1 : 1)) / 3;
+  // Round half away from zero: (2x +- 1) / 3 at the C6's 2/3.
+  return (2*kRenderNum*x + (x < 0 ? -kRenderDen : kRenderDen)) / (2*kRenderDen);
 #else
   return x;
 #endif
@@ -310,7 +311,7 @@ void Canvas::strokeQ6(int x0, int y0, int x1, int y1, int diameter, Color ink) {
 
 void Canvas::line(float x0, float y0, float x1, float y1, float th, Color c) {
 #ifdef OPZ_SOFT_FLOAT_RENDERER
-  constexpr float scale = 2.0f / 3;
+  constexpr float scale = kRenderScale;
   x0 *= scale; y0 *= scale; x1 *= scale; y1 *= scale;
   if (inRange(x0,y0) && inRange(x1,y1) && th > 0 && th <= 8) {
     strokeQ6(fixed(x0), fixed(y0), fixed(x1), fixed(y1), fixed(th*scale), c);
@@ -367,7 +368,7 @@ void Canvas::arc(float cx, float cy, float r, float th, float a0, float a1, Colo
 void Canvas::radial(float cx, float cy, float ro, float ri, Color c, int alpha, float start, float sweep) {
   constexpr float twoPi = 6.2831853f;
 #ifdef OPZ_SOFT_FLOAT_RENDERER
-  constexpr float scale = 2.0f / 3;
+  constexpr float scale = kRenderScale;
   cx *= scale; cy *= scale; ro *= scale; ri *= scale;
   if (sweep >= twoPi && fb_.width <= 480 && fb_.height <= 255 && inRange(cx,cy) &&
       ro >= 0 && ro <= 256 && ri >= -256 && ri <= ro) {

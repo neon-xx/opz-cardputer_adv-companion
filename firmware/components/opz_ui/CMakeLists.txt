@@ -9,3 +9,7 @@ idf_component_register(SRCS ${OPZ_UI_SRCS}
 if(IDF_TARGET STREQUAL "esp32c6" OR CONFIG_OPZ_BOARD_CARDPUTER_ADV)
   target_compile_definitions(${COMPONENT_LIB} PRIVATE OPZ_SOFT_FLOAT_RENDERER=1)
 endif()
+if(CONFIG_OPZ_BOARD_CARDPUTER_ADV)
+  # The XIAO's layout at 75%: 240x135 shows a 480x270 layout at 1/2 (the XIAO's 320x170 shows 480x255 at 2/3).
+  target_compile_definitions(${COMPONENT_LIB} PRIVATE OPZ_RENDER_SCALE_NUM=1 OPZ_RENDER_SCALE_DEN=2)
+endif()

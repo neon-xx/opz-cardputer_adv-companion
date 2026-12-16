@@ -5,6 +5,20 @@
 #include "gfx/color.h"
 #include "ui/ui.h"
 
+#ifdef OPZ_SOFT_FLOAT_RENDERER
+// Native-density renderer: screens lay out at panel size / scale, then rasterize scaled.
+// 2/3 for the XIAO C6 (320x170 shows the 480x255 layout); the Cardputer uses 1/2 (240x135 shows 480x270),
+// the same layout as the XIAO at 75% size.
+#ifndef OPZ_RENDER_SCALE_NUM
+#define OPZ_RENDER_SCALE_NUM 2
+#endif
+#ifndef OPZ_RENDER_SCALE_DEN
+#define OPZ_RENDER_SCALE_DEN 3
+#endif
+constexpr int kRenderNum = OPZ_RENDER_SCALE_NUM, kRenderDen = OPZ_RENDER_SCALE_DEN;
+constexpr float kRenderScale = float(kRenderNum) / kRenderDen;
+#endif
+
 namespace ui {
 
 struct Rect {

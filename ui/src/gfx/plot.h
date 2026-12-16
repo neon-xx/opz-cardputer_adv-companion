@@ -79,7 +79,7 @@ struct Plot {
   void ellipse(Point p, float rx, float ry, Color color, float weight = 1.1f) const {
 #ifdef OPZ_SOFT_FLOAT_RENDERER
     const Point center = pixel(p);
-    constexpr float scale = 64.0f * 2 / 3;
+    constexpr float scale = 64.0f * kRenderNum / kRenderDen;
     const int cx = int(center.x*scale + .5f), cy = int(center.y*scale + .5f);
     const int w = int(rx*r.w*scale + .5f), h = int(ry*r.h*scale + .5f);
     const int pen = int(weight*scale + .5f);

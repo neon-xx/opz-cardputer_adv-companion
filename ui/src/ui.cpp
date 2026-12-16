@@ -58,8 +58,8 @@ struct Ui::Impl {
   int bandCount = 0;
   explicit Impl(Framebuffer f) : fb(f), canvas(f), stripRows(f.height), layout(makeLayout(f.width, f.height)) {
 #ifdef OPZ_SOFT_FLOAT_RENDERER
-    // Same physical placement as the 1.5x S3 layout. Only coordinates scale.
-    layout = makeLayout(f.width * 3 / 2, f.height * 3 / 2);
+    // Lay out at panel size / render scale, then rasterize scaled. Only coordinates scale.
+    layout = makeLayout(f.width * kRenderDen / kRenderNum, f.height * kRenderDen / kRenderNum);
 #endif
     bandCount = (f.height + kBand - 1) / kBand;
     if (bandCount > kMaxBands) bandCount = kMaxBands;
