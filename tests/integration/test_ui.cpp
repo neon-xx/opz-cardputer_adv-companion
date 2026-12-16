@@ -120,9 +120,9 @@ TEST_CASE("ui: model mirrors the replica (selection, page, parameters, mixer lev
   connect(session);
   auto& d = session.dev();
   d.selectTrack(4);
+  d.turnKnob(4, opz::kLevel, 99);  // page 4 LEVEL: what the mixer shows (and the screen follows to that page)
   d.setPage(0);
   d.turnKnob(4, 0, 222);
-  d.turnKnob(4, opz::kLevel, 99);  // page 4 LEVEL: what the mixer shows
   d.mute(0, 2);
   session.step(session.now() + 2);
   const ui::UiModel& m = session.model();
