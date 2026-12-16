@@ -36,6 +36,29 @@ This replaces Launcher if it was installed. To update later without forgetting t
 Pair it as in [step 3](#step-3-pair-it-with-your-op-z) below: close the OP-Z app everywhere, turn on the OP-Z and
 press its pairing button once if nothing happens.
 
+## Play notes from the keyboard
+
+From v0.2 the Cardputer keyboard plays notes on the OP-Z over the same Bluetooth link, like the "computer keyboard"
+in a DAW:
+
+| Keys | Do |
+|---|---|
+| `A S D F G H J K L ; '` | White keys: C D E F G A B C D E F |
+| `W E` `T Y U` `O P` | Black keys: C# D#, F# G# A#, C# D# |
+| `Z` / `X` | Octave down / up (A plays C4 to start) |
+| `C` / `V` | Velocity down / up: 20, 40, 60, 80, **100**, 127 |
+| `1`–`8` | Play on that track (KICK … CHORD), whatever is selected on the OP-Z |
+| `` ` `` | Follow the track selected on the OP-Z again (the default) |
+| `ENTER` | All notes off |
+
+A bar at the bottom of the screen shows the octave, velocity and target track for a moment after you change them.
+Notes go on each track's MIDI channel as set on the OP-Z, or channel = track number if it has not reported its MIDI
+settings yet. When the OP-Z has a non-instrument track selected (FX, TAPE, MASTER and so on), notes stay on the last
+instrument track. If they make no sound, check that MIDI in is enabled for that track on the OP-Z.
+
+There is one velocity for all notes, because the keys are not pressure sensitive. Big chords can lose a note on a
+matrix keyboard like this one.
+
 ## Build
 
 You need ESP-IDF v5.5.x (`make bootstrap` installs v5.5.6 on macOS; any v5.5 install works on Linux):
@@ -70,7 +93,9 @@ the upstream XIAO ESP32-C6 build instead:
 - Narrow screens: the connection page uses shorter status lines, and parameter names are shortened instead of
   running into their values. At 320×170, the only visible change is one sync status line that used to overflow.
 
-The keyboard is not used yet. The companion is a display, as upstream.
+Unlike upstream, which only displays, this fork also sends MIDI notes from the keyboard
+([above](#play-notes-from-the-keyboard)). `core/src/note_keys.cpp` holds the layout and note logic, with host tests.
+`firmware/main/cardputer_keys.h` is the TCA8418 keyboard driver, set up the way M5Stack's M5Cardputer library does it.
 
 ## First boot checks
 

@@ -36,6 +36,23 @@ void drawRecOverlay(Scene& s) {
   if (on) s.c.fillCircle(cx, cy, 3.0f, pal::kRec);
 }
 
+// Keyboard piano toast: a bar across the bottom while octave, velocity or the note track just changed.
+void drawKeysOverlay(Scene& s) {
+  const KeysView& k = s.m.keys;
+  if (!k.show) return;
+  Canvas& c = s.c;
+  const int lab = s.L.lab, th = Canvas::textHeight(lab);
+  const int h = th + 16, y = s.L.h - h;
+  c.fillRect(0, y - 2, s.L.w, h + 2, pal::kBlack);
+  c.hline(0, y - 2, s.L.w, pal::kDim1);
+  char left[24];
+  snprintf(left, sizeof left, "OCT %d  VEL %u", k.octave, static_cast<unsigned>(k.velocity));
+  c.text(s.L.m, y + 8, left, lab, pal::kInk);
+  char right[24];
+  snprintf(right, sizeof right, "%s %s", k.locked ? "TO" : "FOLLOW", trackLabel(k.track));
+  c.text(s.L.w - s.L.m, y + 8, right, lab, k.locked ? pal::kWarn : pal::kGreen, Align::Right);
+}
+
 // Sequencer strip after the app: numbered cells in groups of four, one dot per step, then the track
 // length (step count x step length = sum, in sixteenths) when there is room.
 void drawStepStrip(Scene& s, Rect r, int track) {

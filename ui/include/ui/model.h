@@ -60,6 +60,15 @@ struct HeldStepView {
   uint8_t lockValue[opz::kSoundParams] = {};
 };
 
+// Cardputer keyboard piano, filled by the platform after buildModel (zero = hidden).
+struct KeysView {
+  bool show = false;           // briefly, after octave / velocity / track choice changed
+  int8_t octave = 0;
+  uint8_t velocity = 0;
+  int8_t track = -1;           // where notes go
+  bool locked = false;         // false: follows the OP-Z's selected track
+};
+
 struct UiModel {
   // connection
   opz::ConnectionPhase phase = opz::ConnectionPhase::Searching;
@@ -94,6 +103,7 @@ struct UiModel {
   TrackView tracks[16];
   // activity summary for animation decisions
   bool activity = false;           // some note-age is inside its animation window
+  KeysView keys;
 
   TrackKind kindOfSelected() const { return track >= 0 ? tracks[track].kind : TrackKind::Synth; }
 };

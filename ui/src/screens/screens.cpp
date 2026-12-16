@@ -10,7 +10,7 @@ const char* screenName(ScreenId s) {
 
 bool screenAnimates(ScreenId id, const UiModel& m) {
   using P = opz::ConnectionPhase;
-  if (m.recording) return true;
+  if (m.recording || m.keys.show) return true;
   switch (id) {
     case ScreenId::Connection:
       return m.phase != P::Disconnected && !(m.phase == P::Connected && m.live && !m.justConnected);
@@ -32,6 +32,7 @@ void drawScreen(ScreenId id, Scene& s) {
     default: drawInstrumentLike(s, id); break;
   }
   drawRecOverlay(s);
+  drawKeysOverlay(s);
 }
 
 }  // namespace ui

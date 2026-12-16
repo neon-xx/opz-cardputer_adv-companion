@@ -18,6 +18,7 @@ struct Scene {
 };
 
 void drawScreen(ScreenId id, Scene& s);
+void drawKeysOverlay(Scene& s);
 
 // Does this screen need frames even when the model is unchanged?
 bool screenAnimates(ScreenId id, const UiModel& m);

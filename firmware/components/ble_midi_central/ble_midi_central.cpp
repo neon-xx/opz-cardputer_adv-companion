@@ -8,6 +8,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "host/ble_hs.h"
 #include "host/ble_store.h"
@@ -443,11 +444,18 @@ esp_err_t start(const Config& cfg) {
 }
 
 bool send(const uint8_t* msg, size_t len) {
+  // Callers may be on different tasks (engine SysEx, Cardputer keyboard notes). Serialize whole messages so a
+  // note can never land between the packets of a split SysEx.
+  static StaticSemaphore_t lockBuffer;
+  static SemaphoreHandle_t lock = xSemaphoreCreateMutexStatic(&lockBuffer);
   uint32_t endpoint = g.endpoint.load();
   if (!endpoint) return false;
+  xSemaphoreTake(lock, portMAX_DELAY);
   const size_t maxPacket = g.mtu.load() - 3u;
   const uint16_t ts = static_cast<uint16_t>(nowMs() & 0x1FFF);
-  return opz::bleMidiEncode(msg, len, maxPacket, ts, emit, &endpoint);
+  const bool ok = opz::bleMidiEncode(msg, len, maxPacket, ts, emit, &endpoint);
+  xSemaphoreGive(lock);
+  return ok;
 }
 
 bool linked() { return g.endpoint.load() != 0; }

@@ -18,6 +18,9 @@
 #include "opz/companion.h"
 #include "ui/ui.h"
 
+#if CONFIG_OPZ_BOARD_CARDPUTER_ADV
+#include "cardputer_keys.h"
+#endif
 #if BOARD_FLASH_BANK
 #include "driver/gpio.h"
 #include "flash_bank.h"
@@ -169,6 +172,12 @@ void appTask(void*) {
   opz::BleMidiDecoder& dec = *g.decoder;
 
   uint32_t lastRev = 0xFFFFFFFFu, lastDrops = 0;
+#if CONFIG_OPZ_BOARD_CARDPUTER_ADV
+  constexpr double kKeysToastSeconds = 1.5;
+  uint32_t lastKeyChanges = cardkeys::shared.changes.load(), lastKeyView = 0;
+  double keysUntil = 0;
+  bool lastKeysShow = false;
+#endif
   uint32_t appliedLink = 0;
   uint32_t frames = 0;
   double nextFrame = 0;
@@ -213,8 +222,27 @@ void appTask(void*) {
     }
 
     applyLink(g_link.load());
+#if CONFIG_OPZ_BOARD_CARDPUTER_ADV
+    // Keyboard notes: tell the keyboard task where notes go, and show its octave/velocity/track toast.
+    {
+      const auto& st = comp.state();
+      cardkeys::shared.selectedTrack.store(st.panel.track);
+      cardkeys::shared.channelsKnown.store(st.midi.valid);
+      for (int t = 0; t < 16; ++t) cardkeys::shared.channel[t].store(st.midi.trackChannel[t]);
+    }
+    const uint32_t keyChanges = cardkeys::shared.changes.load();
+    if (keyChanges != lastKeyChanges) {
+      lastKeyChanges = keyChanges;
+      keysUntil = now + kKeysToastSeconds;
+    }
+    const uint32_t keyView = cardkeys::shared.view.load();
+    const bool keysShow = now < keysUntil;
+    const bool keysDirty = keysShow != lastKeysShow || (keysShow && keyView != lastKeyView);
+#else
+    [[maybe_unused]] const bool keysDirty = false;
+#endif
 #if BOARD_FLASH_BANK
-    const bool pendingFrame = comp.state().revision != lastRev || animating.load();
+    const bool pendingFrame = comp.state().revision != lastRev || animating.load() || keysDirty;
 #else
     const bool pendingFrame = comp.state().revision != lastRev || ui.animating();
 #endif
@@ -225,6 +253,15 @@ void appTask(void*) {
 #if BOARD_FLASH_BANK
       frame.now = now;
       ui::buildModel(frame.model, comp.state(), now);
+#if CONFIG_OPZ_BOARD_CARDPUTER_ADV
+      frame.model.keys.show = keysShow;
+      frame.model.keys.octave = static_cast<int8_t>(keyView & 0xFF);
+      frame.model.keys.velocity = static_cast<uint8_t>(keyView >> 8);
+      frame.model.keys.track = static_cast<int8_t>(keyView >> 16);
+      frame.model.keys.locked = (keyView >> 24) & 1;
+      lastKeysShow = keysShow;
+      lastKeyView = keyView;
+#endif
       xQueueOverwrite(frameQueue, &frame);
 #else
       int64_t t0 = esp_timer_get_time();
@@ -282,6 +319,10 @@ void appTask(void*) {
       ESP_LOGI(TAG, "fps %.1f frame %.2f ms flush %.2f ms heap %u psram %u ble pkts %u mtu %u drops %u bat %d mV bank %.2f s",
                dg.fps, dg.frameMs, dg.flushMs, (unsigned)dg.heapFree, (unsigned)dg.psramFree, (unsigned)bs.packetsIn,
                (unsigned)bs.mtu, (unsigned)drops, battery_millivolts(), comp.state().stats.lastBankSeconds);
+#if CONFIG_OPZ_BOARD_CARDPUTER_ADV
+      ESP_LOGI(TAG, "keys: %u events, view %08x", unsigned(cardkeys::shared.events.load()),
+               unsigned(cardkeys::shared.view.load()));
+#endif
       ESP_LOGI(TAG, "min heap %u largest %u stack spare %u scans %u",
                unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
                unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
@@ -364,6 +405,9 @@ extern "C" void app_main(void) {
   cfg.onPacket = onPacket;
   cfg.onLink = onLink;
   if (blemidi::start(cfg) != ESP_OK) fatal("BLE start failed", g.fb);
+#if CONFIG_OPZ_BOARD_CARDPUTER_ADV
+  cardkeys::start();  // optional: the companion still works as a display without it
+#endif
 
 #if BOARD_FLASH_BANK
   frameQueue = xQueueCreate(1, sizeof(Frame));
