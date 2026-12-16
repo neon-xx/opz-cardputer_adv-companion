@@ -111,8 +111,10 @@ TEST_CASE("model: unknown values stay unknown") {
   Built nt("inst_notrack");
   CHECK(nt.m.track == -1);
   for (int i = 0; i < 4; i++) CHECK(!nt.m.params[i].valid);
-  Built mx("mixer_nolevels");
-  CHECK(!mx.m.tracks[0].levelKnown);
+  Built mx("mixer_nolevels");  // no $12: the level is the LEVEL parameter, known from the bank
+  CHECK(mx.m.tracks[0].levelKnown == mx.m.tracks[0].soundKnown);
+  if (mx.m.tracks[0].levelKnown) CHECK(mx.m.tracks[0].level == mx.m.tracks[0].sound[opz::kLevel]);
+  CHECK(!n.m.tracks[0].levelKnown);  // no bank, no sound: unknown
   Built ml("mixer");
   CHECK(ml.m.tracks[0].levelKnown);
   CHECK(ml.m.mixerKey);

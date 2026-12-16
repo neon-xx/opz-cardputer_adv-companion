@@ -152,7 +152,11 @@ void buildModel(UiModel& m, const OpzState& s, double now) {
       s.bank.sound(pat, t, tv.sound);
       tv.soundKnown = true;
     }
-    if (pn.hasLevels) { tv.levelKnown = true; tv.level = pn.levels[t]; }
+    // Mixer level: the track's LEVEL parameter (page 4, the SEND page), from the bank or live $0E/CC updates.
+    // The OP-Z's own $12 "mixer gain" stays at full on a real unit, so it is not used.
+    bool hasLevelPage = false;  // the SEND page, wherever the track puts it (TAPE has it second)
+    for (int pg = 0; pg < 4; ++pg) hasLevelPage |= mappedPage(t, pg) == 3;
+    if (tv.soundKnown && hasLevelPage) { tv.levelKnown = true; tv.level = tv.sound[kLevel]; }
     if (m.hasPattern) {
       const TrackRecord r = s.bank.track(pat, t);
       tv.stepCount = (uint8_t)clampi(r.stepCount ? r.stepCount : 16, 1, 16);

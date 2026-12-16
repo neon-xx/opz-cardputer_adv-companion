@@ -161,12 +161,10 @@ void drawMixer(Scene& s) {
   const auto& l = s.L;
   const Rect r{l.m,l.header.y1()+11,l.w-2*l.m,l.h-l.header.y1()-22};
   const int selected = s.m.track;
-  // The OP-Z sends the levels only when one changes: holding MIXER and turning a group dial (drum, synth,
-  // punch, master) should send them all. Until then say so, and still show the mutes.
+  // Each track's LEVEL parameter (page 4). Known from the project as soon as it has arrived.
   bool anyLevel = false;
   for (const auto& tv : s.m.tracks) anyLevel |= tv.levelKnown;
-  c.text(r.x,r.y,!anyLevel ? "TURN A DIAL TO SHOW LEVELS" : s.m.levelsStale ? "LAST KNOWN GAIN" : "SET GAIN",l.lab,
-         anyLevel && !s.m.levelsStale ? pal::kOk : pal::kDim3);
+  c.text(r.x,r.y,"LEVEL",l.lab,pal::kOk);
   if (selected >= 0 && anyLevel) {
     char level[8];
     const auto& tv=s.m.tracks[selected];

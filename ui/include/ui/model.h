@@ -42,7 +42,7 @@ struct TrackView {
   uint8_t heldNotes = 0;
   bool muted = false, audioMuted = false;
   bool levelKnown = false;
-  uint8_t level = 0;            // configured mixer gain, 255 = full (NOT an audio meter)
+  uint8_t level = 0;            // the track's LEVEL parameter (page 4), 255 = full (NOT an audio meter)
   bool soundKnown = false;
   uint8_t sound[opz::kSoundParams] = {};
   StepView steps[16];
