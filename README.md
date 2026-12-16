@@ -6,13 +6,13 @@ Cardputer's built-in 1.14" screen, over Bluetooth. **No soldering**: the Cardput
 USB-C.
 
 > [!NOTE]
-> **Status: builds, not yet tried on a Cardputer.** The firmware compiles cleanly with ESP-IDF v5.5.6, and all 44 UI
-> screens render correctly at 240×135 in the host renderer. It has not been flashed to real hardware yet, so see
-> [first boot checks](#first-boot-checks).
+> **Status: tested on a real Cardputer ADV (v0.2.4).** The display, the Bluetooth link to the OP-Z, keyboard notes
+> and track selection work so far. If something looks off on yours, see [troubleshooting](#troubleshooting).
 
 ## Install
 
-There is one file, `opz-companion-cardputer-adv.bin`. Build it (below) or take it from a release if one is published.
+There is one file, `opz-companion-cardputer-adv.bin`. Take it from the
+[latest release](https://github.com/neon-xx/opz-cardputer_adv-companion/releases/latest), or build it (below).
 
 ### With M5Launcher
 
@@ -84,32 +84,33 @@ the upstream XIAO ESP32-C6 build instead:
 - The pattern bank streams through a 768 KB `banks` flash partition (`partitions.cardputer.csv`) instead of PSRAM.
   It is typed `spiffs` and marked non-empty by `tools/make_cardputer_bin.py`, because M5Launcher only keeps
   FAT/SPIFFS/LittleFS data partitions and shrinks empty ones to its default size.
-- The UI rasterizes directly at panel density into one 240×135 framebuffer in internal RAM.
+- The UI rasterizes directly at panel density into one 240×135 framebuffer in internal RAM. It shows the XIAO's
+  layout at 75%: screens lay out at 480×270 and draw at 1/2 (`OPZ_RENDER_SCALE_NUM/DEN`; the XIAO C6 keeps 2/3).
+- The backlight PWM runs at 256 Hz, as M5GFX drives it (`BOARD_LCD_BL_HZ`); at 20 kHz this backlight stays dark.
 - New board `OPZ_BOARD_CARDPUTER_ADV` in `board_config.h`. It uses ST7789V2 on SPI2: SCLK 36, MOSI 35, CS 37, DC 34,
   RST 33 and backlight 38, with a panel offset of 40/53. Battery sense is on GPIO10.
 - `BOARD_FLASH_BANK` and `BOARD_XIAO_C6_ANTENNA` replace the C6-only checks in `app_main.cpp`, so any board without
   PSRAM can use the flash-backed path. The XIAO C6 and XIAO S3 builds are unchanged and still compile.
-- Narrow screens: the connection page uses shorter status lines, and parameter names are shortened instead of
-  running into their values. At 320×170, the only visible change is one sync status line that used to overflow.
+- The ST7789 accepts odd row counts (the panel is 135 rows); the even-row rule now applies to the RM67162 only.
+- Narrow-panel text fallbacks: shorter connection status lines and shortened parameter names, used only when the
+  full text does not fit.
 
 Unlike upstream, which only displays, this fork also sends MIDI notes from the keyboard
 ([above](#play-notes-from-the-keyboard)). `core/src/note_keys.cpp` holds the layout and note logic, with host tests.
 `firmware/main/cardputer_keys.h` is the TCA8418 keyboard driver, set up the way M5Stack's M5Cardputer library does it.
 
-## First boot checks
+## Troubleshooting
 
-These are the things most likely to need a tweak on real hardware:
+These are the settings to try if the screen looks wrong on your unit:
 
 | What you see | What to change |
 |---|---|
+| Black screen | Uncomment `BOARD_LCD_SELF_TEST` in `board_config.h` for a red, green, blue, white test at boot |
 | Picture upside down | menuconfig → *Rotate the picture by 180 degrees* |
 | Picture shifted by a line or two, or a stripe of noise at one edge | `BOARD_LCD_GAP_*` / `BOARD_LCD_FLIP_GAP_*` in `firmware/components/board/include/board_config.h` (try 52 ↔ 53) |
 | Red and blue swapped | `BOARD_LCD_BGR` set to 1 in the same file |
 | Restarts after connecting | Check the serial log: `min heap` is printed every 2 s. Internal RAM is tighter than on the C6 |
 | Wrong battery voltage in the log | `BOARD_BAT_DIVIDER` (the divider value is provisional) |
-
-Known rough edges at 240×135: some rare screens clip long text. These include the arpeggiator's pattern value, the
-ENVELOPE title, the motion page's "last note" panel and the bottom line of the project page.
 
 ---
 
