@@ -45,6 +45,15 @@ void drawKeysOverlay(Scene& s) {
   const int h = th + 16, y = s.L.h - h;
   c.fillRect(0, y - 2, s.L.w, h + 2, pal::kBlack);
   c.hline(0, y - 2, s.L.w, pal::kDim1);
+  if (k.monitor) {
+    char left[24], right[24];
+    snprintf(left, sizeof left, "MIDI IN CC %u", static_cast<unsigned>(k.monitorCc));
+    if (k.monitorOut < 0) snprintf(right, sizeof right, "%u DROPPED", static_cast<unsigned>(k.monitorIn));
+    else snprintf(right, sizeof right, "%u TO OP-Z %d", static_cast<unsigned>(k.monitorIn), k.monitorOut);
+    c.text(s.L.m, y + 8, left, lab, pal::kInk);
+    c.text(s.L.w - s.L.m, y + 8, right, lab, k.monitorOut < 0 ? pal::kWarn : pal::kGreen, Align::Right);
+    return;
+  }
   if (k.convertToast) {
     c.text(s.L.m, y + 8, "MIDI IN CC 32-49", lab, pal::kInk);
     c.text(s.L.w - s.L.m, y + 8, k.convert ? "OFFSET TO 2S COMP" : "STRAIGHT THRU", lab,

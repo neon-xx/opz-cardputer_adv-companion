@@ -23,6 +23,8 @@ constexpr uart_port_t kUart = UART_NUM_1;
 constexpr int kBaud = 31250;
 
 inline std::atomic<uint32_t> forwarded{0}, converted{0}, dropped{0}, failed{0}, bytes{0};
+// Last relative CC: seen counter, and cc | in << 8 | (out + 1) << 16 (out + 1 = 0: dropped), for the screen.
+inline std::atomic<uint32_t> relativeSeen{0}, relativeLast{0};
 
 // A note-off must not get lost when BLE buffers are briefly full: retry a few times, 1 ms apart.
 inline bool sendToOpz(void*, const uint8_t* msg, size_t len) {
@@ -48,6 +50,8 @@ inline void task(void*) {
     converted.store(s.converted);
     dropped.store(s.dropped);
     failed.store(s.failed);
+    relativeLast.store(uint32_t(s.lastCc) | uint32_t(s.lastIn) << 8 | uint32_t(s.lastOut + 1) << 16);
+    relativeSeen.store(s.relativeSeen);
   }
 }
 }  // namespace detail
@@ -74,6 +78,16 @@ inline bool start() {
   ESP_LOGI(detail::TAG, "Grove MIDI IN on G%d at %d baud (Unit MIDI switch: BYPASS)", BOARD_MIDI_IN_PIN,
            detail::kBaud);
   return true;
+}
+
+struct Relative {
+  uint32_t seen;
+  uint8_t cc, in;
+  int16_t out;  // -1: dropped
+};
+inline Relative lastRelative() {
+  const uint32_t v = detail::relativeLast.load();
+  return {detail::relativeSeen.load(), uint8_t(v), uint8_t(v >> 8), int16_t(int((v >> 16) & 0xFF) - 1)};
 }
 
 inline void logStats() {

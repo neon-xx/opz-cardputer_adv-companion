@@ -109,3 +109,21 @@ TEST_CASE("midi thru: failed sends are counted, parsing goes on") {
   REQUIRE(out.msgs.size() == 1);
   CHECK(out.msgs[0] == std::vector<uint8_t>{0x90, 61, 100});
 }
+
+TEST_CASE("midi thru: the last relative CC is reported for the monitor") {
+  Out out;
+  MidiThru t(Out::send, &out);
+  feed(t, {0xB0, 33, 63});
+  CHECK(t.stats().relativeSeen == 1);
+  CHECK(t.stats().lastCc == 33);
+  CHECK(t.stats().lastIn == 63);
+  CHECK(t.stats().lastOut == 127);
+  feed(t, {0xB0, 34, 64});
+  CHECK(t.stats().lastOut == -1);  // dropped
+  t.setConvert(false);
+  feed(t, {0xB0, 35, 65});
+  CHECK(t.stats().lastOut == 65);
+  feed(t, {0xB0, 7, 100});  // not relative: monitor unchanged
+  CHECK(t.stats().relativeSeen == 3);
+  CHECK(t.stats().lastCc == 35);
+}

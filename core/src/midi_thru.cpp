@@ -80,13 +80,22 @@ void MidiThru::feed(uint8_t b) {
   uint8_t msg[3] = {status_, data_[0], data_[1]};
   const size_t len = 1u + need_;
   if (status_ >= 0xF0) status_ = 0;  // system common has no running status
-  if ((msg[0] & 0xF0) == 0xB0 && convert_ && msg[1] >= kFirstRelativeCc && msg[1] <= kLastRelativeCc) {
+  const bool relative = (msg[0] & 0xF0) == 0xB0 && msg[1] >= kFirstRelativeCc && msg[1] <= kLastRelativeCc;
+  if (relative) {
+    stats_.relativeSeen++;
+    stats_.lastCc = msg[1];
+    stats_.lastIn = msg[2];
+    stats_.lastOut = msg[2];
+  }
+  if (relative && convert_) {
     const int v = offsetToTwosComplement(msg[2]);
     if (v < 0) {
       stats_.dropped++;
+      stats_.lastOut = -1;
       return;
     }
     msg[2] = static_cast<uint8_t>(v);
+    stats_.lastOut = static_cast<int16_t>(v);
     stats_.converted++;
   }
   emit(msg, len);

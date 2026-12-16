@@ -25,6 +25,10 @@ class MidiThru {
     uint32_t converted = 0;  // relative CCs rewritten to two's complement
     uint32_t dropped = 0;    // SysEx, active sensing, reset, centred relative CCs, stray bytes
     uint32_t failed = 0;     // send returned false
+    // The last relative CC (32-49) seen, for an on-screen monitor: number, value received, value sent (-1 none).
+    uint32_t relativeSeen = 0;
+    uint8_t lastCc = 0, lastIn = 0;
+    int16_t lastOut = -1;
   };
 
   MidiThru(Send send, void* ctx) : send_(send), ctx_(ctx) {}

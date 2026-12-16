@@ -1,5 +1,6 @@
 // OP-Z Companion firmware entry: allocates every long-lived buffer once, wires BLE MIDI -> core -> UI
 // -> panel. Board selection: components/board/include/board_config.h.
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -177,7 +178,8 @@ void appTask(void*) {
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
   constexpr double kKeysToastSeconds = 1.5;
   uint32_t lastKeyChanges = cardkeys::shared.changes.load(), lastKeyView = 0;
-  double keysUntil = 0;
+  double keysUntil = 0, monitorUntil = 0;
+  uint32_t lastRelativeSeen = 0;
   bool lastKeysShow = false;
 #endif
   uint32_t appliedLink = 0;
@@ -238,7 +240,14 @@ void appTask(void*) {
       lastKeyChanges = keyChanges;
       keysUntil = now + kKeysToastSeconds;
     }
-    const uint32_t keyView = cardkeys::shared.view.load();
+    const midiin::Relative rel = midiin::lastRelative();
+    if (rel.seen != lastRelativeSeen) {
+      lastRelativeSeen = rel.seen;
+      monitorUntil = now + kKeysToastSeconds;
+      keysUntil = std::max(keysUntil, monitorUntil);
+    }
+    const bool monitorShow = now < monitorUntil;
+    const uint32_t keyView = cardkeys::shared.view.load() ^ (monitorShow ? (rel.seen << 26) : 0);
     const bool keysShow = now < keysUntil;
     const bool keysDirty = keysShow != lastKeysShow || (keysShow && keyView != lastKeyView);
 #else
@@ -263,6 +272,10 @@ void appTask(void*) {
       frame.model.keys.track = static_cast<int8_t>(keyView >> 16);
       frame.model.keys.convert = (keyView >> 24) & 1;
       frame.model.keys.convertToast = (keyView >> 25) & 1;
+      frame.model.keys.monitor = monitorShow;
+      frame.model.keys.monitorCc = rel.cc;
+      frame.model.keys.monitorIn = rel.in;
+      frame.model.keys.monitorOut = rel.out;
       lastKeysShow = keysShow;
       lastKeyView = keyView;
 #endif
