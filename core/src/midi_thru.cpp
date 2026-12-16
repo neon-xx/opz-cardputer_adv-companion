@@ -98,6 +98,10 @@ void MidiThru::feed(uint8_t b) {
     stats_.lastOut = static_cast<int16_t>(v);
     stats_.converted++;
   }
+  if (convert_ && msg[0] == 0xB0 && activeChannel_ > 0 && activeChannel_ <= 15 && isParameterCc(msg[1])) {
+    msg[0] = static_cast<uint8_t>(0xB0 | activeChannel_);
+    stats_.redirected++;
+  }
   emit(msg, len);
 }
 

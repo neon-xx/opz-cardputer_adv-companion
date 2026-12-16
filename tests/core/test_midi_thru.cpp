@@ -127,3 +127,31 @@ TEST_CASE("midi thru: the last relative CC is reported for the monitor") {
   CHECK(t.stats().relativeSeen == 3);
   CHECK(t.stats().lastCc == 35);
 }
+
+TEST_CASE("midi thru: parameter CCs on channel 1 follow the selected track") {
+  Out out;
+  MidiThru t(Out::send, &out);
+  t.setActiveChannel(5);  // LEAD selected
+  feed(t, {0xB0, 33, 65, 1, 100, 102, 3, 0xB2, 33, 65, 0x90, 60, 100});
+  REQUIRE(out.msgs.size() == 5);
+  CHECK(out.msgs[0] == std::vector<uint8_t>{0xB5, 33, 1});    // relative, converted and redirected
+  CHECK(out.msgs[1] == std::vector<uint8_t>{0xB5, 1, 100});   // absolute parameter CC, redirected
+  CHECK(out.msgs[2] == std::vector<uint8_t>{0xB0, 102, 3});   // track select: a system CC, stays on channel 1
+  CHECK(out.msgs[3] == std::vector<uint8_t>{0xB2, 33, 1});    // other channels untouched
+  CHECK(out.msgs[4] == std::vector<uint8_t>{0x90, 60, 100});  // notes: the OP-Z redirects those itself
+  CHECK(t.stats().redirected == 2);
+}
+
+TEST_CASE("midi thru: no redirect when the track is unknown, is track 1, or in straight-thru mode") {
+  Out out;
+  MidiThru t(Out::send, &out);
+  feed(t, {0xB0, 33, 65});
+  CHECK(out.msgs.back()[0] == 0xB0);
+  t.setActiveChannel(0);
+  feed(t, {0xB0, 33, 65});
+  CHECK(out.msgs.back()[0] == 0xB0);
+  t.setActiveChannel(4);
+  t.setConvert(false);
+  feed(t, {0xB0, 33, 65});
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 33, 65});
+}

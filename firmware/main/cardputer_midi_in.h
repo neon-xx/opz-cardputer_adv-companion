@@ -22,7 +22,7 @@ constexpr const char* TAG = "midi-in";
 constexpr uart_port_t kUart = UART_NUM_1;
 constexpr int kBaud = 31250;
 
-inline std::atomic<uint32_t> forwarded{0}, converted{0}, dropped{0}, failed{0}, bytes{0};
+inline std::atomic<uint32_t> forwarded{0}, converted{0}, dropped{0}, failed{0}, bytes{0}, redirected{0};
 // Last relative CC: seen counter, and cc | in << 8 | (out + 1) << 16 (out + 1 = 0: dropped), for the screen.
 inline std::atomic<uint32_t> relativeSeen{0}, relativeLast{0};
 
@@ -43,6 +43,12 @@ inline void task(void*) {
     const int n = uart_read_bytes(kUart, buf, sizeof buf, pdMS_TO_TICKS(20));
     if (n <= 0) continue;
     thru.setConvert((cardkeys::shared.view.load() >> 24) & 1);
+    {  // the selected track's channel, for parameter CCs arriving on channel 1
+      const int track = cardkeys::shared.selectedTrack.load();
+      thru.setActiveChannel(track < 0 || track > 15 ? -1
+                            : cardkeys::shared.channelsKnown.load() ? cardkeys::shared.channel[track].load() & 0x0F
+                                                                     : track);
+    }
     thru.feed(buf, static_cast<size_t>(n));
     const auto& s = thru.stats();
     bytes.fetch_add(static_cast<uint32_t>(n));
@@ -50,6 +56,7 @@ inline void task(void*) {
     converted.store(s.converted);
     dropped.store(s.dropped);
     failed.store(s.failed);
+    redirected.store(s.redirected);
     relativeLast.store(uint32_t(s.lastCc) | uint32_t(s.lastIn) << 8 | uint32_t(s.lastOut + 1) << 16);
     relativeSeen.store(s.relativeSeen);
   }
@@ -91,9 +98,9 @@ inline Relative lastRelative() {
 }
 
 inline void logStats() {
-  ESP_LOGI(detail::TAG, "%u bytes, forwarded %u, converted %u, dropped %u, failed %u",
+  ESP_LOGI(detail::TAG, "%u bytes, forwarded %u, converted %u, redirected %u, dropped %u, failed %u",
            unsigned(detail::bytes.load()), unsigned(detail::forwarded.load()), unsigned(detail::converted.load()),
-           unsigned(detail::dropped.load()), unsigned(detail::failed.load()));
+           unsigned(detail::redirected.load()), unsigned(detail::dropped.load()), unsigned(detail::failed.load()));
 }
 
 }  // namespace midiin

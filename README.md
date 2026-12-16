@@ -71,8 +71,11 @@ its switch to **BYPASS**. Whatever arrives at its MIDI IN socket goes straight o
 - **Relative CCs 32–49:** the OP-Z reads these as two's complement (1 = +1, 127 = −1). Controllers such as the
   Launchkey MK4 send binary offset (65 = +1, 63 = −1), so they are converted by default. A centred value (64) is
   dropped, since it means no movement.
+- **Selected track:** the OP-Z's "channel one to active" setting moves notes on channel 1 to the selected track,
+  but not parameter CCs, which always change track 1. So parameter CCs (1–18 and 32–49) arriving on channel 1 are
+  moved to the selected track's channel. Other channels and other CCs, such as CC 102 track select, pass unchanged.
 - **`\`** switches CCs 32–49 between converted (default, the bar shows OFFSET TO 2S COMP) and straight
-  pass-through (STRAIGHT THRU). It is back on after a restart.
+  pass-through (STRAIGHT THRU), which also turns off the move to the selected track. It is back on after a restart.
 
 The serial log prints a `midi-in` line every 2 s with bytes received and messages forwarded, converted and dropped.
 

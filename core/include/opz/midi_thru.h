@@ -9,6 +9,11 @@
 // Relative CCs: the OP-Z reads CCs 32-49 as relative changes in two's complement (1 = +1, 127 = -1). Many
 // controllers (e.g. the Launchkey MK4) send binary offset (65 = +1, 63 = -1). With convert on (the default),
 // CCs 32-49 are converted; a centred value (64, no movement) is dropped.
+//
+// Active track: the OP-Z's "channel one to active" setting redirects notes on channel 1 to the selected track,
+// but not parameter CCs, which always change track 1. With convert on and the active channel known, parameter
+// CCs (absolute 1-18, relative 32-49) on channel 1 are moved to the selected track's channel.
+// With convert off (the \ key: straight thru), everything passes exactly as received.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +28,7 @@ class MidiThru {
   struct Stats {
     uint32_t forwarded = 0;  // messages handed to send
     uint32_t converted = 0;  // relative CCs rewritten to two's complement
+    uint32_t redirected = 0; // parameter CCs moved from channel 1 to the selected track's channel
     uint32_t dropped = 0;    // SysEx, active sensing, reset, centred relative CCs, stray bytes
     uint32_t failed = 0;     // send returned false
     // The last relative CC (32-49) seen, for an on-screen monitor: number, value received, value sent (-1 none).
@@ -38,6 +44,9 @@ class MidiThru {
     for (size_t i = 0; i < len; ++i) feed(data[i]);
   }
   void setConvert(bool on) { convert_ = on; }
+  // MIDI channel (0-15) of the OP-Z's selected track, or -1 when unknown.
+  void setActiveChannel(int channel) { activeChannel_ = channel; }
+  static bool isParameterCc(uint8_t cc) { return (cc >= 1 && cc <= 18) || (cc >= kFirstRelativeCc && cc <= kLastRelativeCc); }
   bool convert() const { return convert_; }
   const Stats& stats() const { return stats_; }
 
@@ -50,6 +59,7 @@ class MidiThru {
   Send send_;
   void* ctx_;
   bool convert_ = true;
+  int activeChannel_ = -1;
   bool sysex_ = false;
   uint8_t status_ = 0;  // running status (channel) or pending system common
   uint8_t data_[2] = {};
