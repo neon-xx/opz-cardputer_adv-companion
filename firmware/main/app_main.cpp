@@ -198,6 +198,7 @@ void appTask(void*) {
   opz::BleMidiDecoder& dec = *g.decoder;
 
   uint32_t lastRev = 0xFFFFFFFFu, lastDrops = 0;
+  double lastLevelsSave = 0;
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
   constexpr double kKeysToastSeconds = 1.5;
   uint32_t lastKeyChanges = cardkeys::shared.changes.load(), lastKeyView = 0;
@@ -306,6 +307,11 @@ void appTask(void*) {
 #endif
     }
 
+    // Every 2 s at most, and only when fresh mixer levels changed: keep them for the next connection.
+    if (now - lastLevelsSave >= 2.0) {
+      levelsSave(comp.state());
+      lastLevelsSave = now;
+    }
 #if CONFIG_OPZ_DIAGNOSTICS || BOARD_FLASH_BANK
     if (now - lastStat >= 2.0) {
       blemidi::Stats bs = blemidi::stats();
@@ -345,7 +351,6 @@ void appTask(void*) {
       ESP_LOGI(TAG, "fps %.1f frame %.2f ms flush %.2f ms heap %u psram %u ble pkts %u mtu %u drops %u bat %d mV bank %.2f s",
                dg.fps, dg.frameMs, dg.flushMs, (unsigned)dg.heapFree, (unsigned)dg.psramFree, (unsigned)bs.packetsIn,
                (unsigned)bs.mtu, (unsigned)drops, battery_millivolts(), comp.state().stats.lastBankSeconds);
-      levelsSave(comp.state());  // every 2 s at most, only when fresh levels changed
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
       ESP_LOGI(TAG, "keys: %u events, view %08x", unsigned(cardkeys::shared.events.load()),
                unsigned(cardkeys::shared.view.load()));
