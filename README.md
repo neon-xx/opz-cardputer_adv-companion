@@ -6,9 +6,9 @@ Cardputer's built-in 1.14" screen, over Bluetooth. **No soldering**: the Cardput
 USB-C.
 
 > [!NOTE]
-> **Status: tested on a real Cardputer ADV (v0.2.9).** The display, the Bluetooth link to the OP-Z, keyboard notes,
-> track selection and play/stop work so far. The mixer page shows each track's LEVEL (page 4).
-> If something else looks off, see [troubleshooting](#troubleshooting).
+> **Status: tested on a real Cardputer ADV (v0.3.0).** The display, the Bluetooth link to the OP-Z, keyboard notes,
+> track selection, play/stop and the mixer page (each track's LEVEL, page 4) work so far. If something looks off,
+> see [troubleshooting](#troubleshooting).
 
 ## Install
 
