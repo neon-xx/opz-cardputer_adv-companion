@@ -228,6 +228,7 @@ void appTask(void*) {
       const auto& st = comp.state();
       cardkeys::shared.selectedTrack.store(st.panel.track);
       cardkeys::shared.channelsKnown.store(st.midi.valid);
+      cardkeys::shared.playing.store(st.panel.playing);
       for (int t = 0; t < 16; ++t) cardkeys::shared.channel[t].store(st.midi.trackChannel[t]);
     }
     const uint32_t keyChanges = cardkeys::shared.changes.load();

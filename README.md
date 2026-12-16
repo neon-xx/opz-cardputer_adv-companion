@@ -49,6 +49,7 @@ in a DAW:
 | `C` / `V` | Velocity down / up: 20, 40, 60, 80, **100**, 127 |
 | `1`–`8` | Select that track (KICK … CHORD) on the OP-Z itself, with CC 102 on channel 1 |
 | `ENTER` | All notes off |
+| `SPACE` | Play / stop the OP-Z (MIDI start / stop) |
 
 A bar at the bottom of the screen shows the octave, velocity and track for a moment after you change them.
 Notes always go to the track selected on the OP-Z, on that track's MIDI channel as set on the OP-Z (or channel = track

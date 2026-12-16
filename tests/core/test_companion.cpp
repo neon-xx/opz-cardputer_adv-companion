@@ -717,3 +717,20 @@ TEST_CASE("streamed and contiguous storage agree on sync, pending edits, MIDI se
   CHECK(ram.sink.sent == flash.sink.sent);
   CHECK(ram.bank == stream.live);
 }
+
+TEST_CASE("a dial CC names the selected track and page until the OP-Z reports them") {
+  Rig r;
+  r.sync();
+  const OpzState& s = r.st();
+  REQUIRE(s.panel.track < 0);
+  REQUIRE_FALSE(s.panel.pageKnown);
+  r.feed({0xB5, 5, 100});  // CC 5 on lead's channel: attack, an envelope-page dial
+  CHECK(s.panel.track == 5);
+  CHECK(s.panel.pageKnown);
+  CHECK(s.panel.page == 1);
+  r.feed({0xB2, 1, 10});  // another track's CC does not move a known selection
+  CHECK(s.panel.track == 5);
+  CHECK(s.panel.page == 1);
+  r.feed(rig::mk(0x03, {0x00, 0x03}));  // the OP-Z's own report wins
+  CHECK(s.panel.track == 3);
+}

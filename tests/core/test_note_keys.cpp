@@ -19,6 +19,7 @@ struct Out {
 // Key positions (row, col) on the Cardputer.
 constexpr int kA[2] = {2, 2}, kW[2] = {1, 2}, kK[2] = {2, 9}, kQuote[2] = {2, 12};
 constexpr int kZ[2] = {3, 3}, kX[2] = {3, 4}, kC[2] = {3, 5}, kV[2] = {3, 6};
+constexpr int kSpace[2] = {3, 13};
 constexpr int kOne[2] = {0, 1}, kEight[2] = {0, 8}, kTick[2] = {0, 0}, kEnter[2] = {2, 13};
 
 NoteTarget selected(int track) {
@@ -182,4 +183,18 @@ TEST_CASE("note keys: a failed send is not tracked as held, a repeated press doe
   press(k, kA, t);
   press(k, kA, t);
   CHECK(out.msgs.size() == 1);
+}
+
+TEST_CASE("note keys: SPACE sends MIDI start when stopped and stop when playing") {
+  Out out;
+  NoteKeys k(Out::send, &out);
+  NoteTarget t = selected(0);
+  press(k, kSpace, t);
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xFA});
+  t.playing = true;
+  press(k, kSpace, t);
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xFC});
+  const size_t n = out.msgs.size();
+  press(k, kSpace, t, false);
+  CHECK(out.msgs.size() == n);  // nothing while unlinked
 }

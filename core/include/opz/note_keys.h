@@ -7,7 +7,7 @@
 //   black keys   W E   T Y U   O P      = C# D#  F# G# A#  C# D#
 //   Z / X  octave down / up       C / V  velocity down / up
 //   1-8    select that track on the OP-Z (CC 102, channel 1); notes always go to the OP-Z's selected track
-//   ENTER  all notes off
+//   ENTER  all notes off           SPACE  play / stop (MIDI start / stop)
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -16,7 +16,7 @@ namespace opz {
 
 constexpr int kKeyRows = 4, kKeyCols = 14;
 
-enum class KeyAction : uint8_t { None, Note, OctaveDown, OctaveUp, VelocityDown, VelocityUp, SelectTrack, Panic };
+enum class KeyAction : uint8_t { None, Note, OctaveDown, OctaveUp, VelocityDown, VelocityUp, SelectTrack, Panic, PlayStop };
 struct KeyBinding {
   KeyAction action = KeyAction::None;
   int8_t value = 0;  // semitone for Note, 0-based track for SelectTrack
@@ -27,6 +27,7 @@ KeyBinding cardputerBinding(int row, int col);
 struct NoteTarget {
   int selectedTrack = -1;      // 0-based, -1 unknown
   bool channelsKnown = false;  // false: track N uses channel N, the OP-Z default
+  bool playing = false;        // as the OP-Z reports it
   uint8_t channel[16] = {};
 };
 
@@ -67,6 +68,7 @@ class NoteKeys {
   int trackFor(const NoteTarget& t) const;
   static uint8_t channelFor(const NoteTarget& t, int track);
   bool sendMsg(uint8_t a, uint8_t b, uint8_t c);
+  bool sendMsg1(uint8_t a);
 
   Send send_;
   void* ctx_;

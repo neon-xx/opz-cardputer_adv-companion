@@ -463,7 +463,21 @@ struct Companion::Impl {
     st.lastParamTrack = static_cast<int8_t>(t);
     st.lastParamChanged = static_cast<uint8_t>(param);
     st.stats.paramCcs++;
+    adoptDialTrack(t, param);
     touch();
+  }
+
+  // The OP-Z reports its selected track ($03) and page ($06) only when a key is pressed, so after connecting
+  // both can stay unknown. The dials only change the selected track, on its current page: a dial's CC tells both.
+  void adoptDialTrack(size_t t, size_t param) {
+    if (st.panel.track < 0) st.panel.track = static_cast<int8_t>(t);
+    if (!st.panel.pageKnown) {
+      static constexpr int8_t kPageOfParam[kSoundParams] = {0, 0, 1, 1, 1, 1, 3, 3, 0, 0, 3, 3, -1, 2, 2, 2, 2, -1};
+      if (kPageOfParam[param] >= 0) {
+        st.panel.page = static_cast<uint8_t>(kPageOfParam[param]);
+        st.panel.pageKnown = true;
+      }
+    }
   }
 
   void realtime(uint8_t b, double now) {

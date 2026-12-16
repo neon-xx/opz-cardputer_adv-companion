@@ -26,6 +26,7 @@ struct Shared {
   std::atomic<int8_t> selectedTrack{-1};
   std::atomic<bool> channelsKnown{false};
   std::atomic<uint8_t> channel[16] = {};
+  std::atomic<bool> playing{false};
   // Keyboard task -> app task (UI).
   std::atomic<uint32_t> view{0};     // octave | velocity << 8 | track << 16
   std::atomic<uint32_t> changes{0};  // bumps on octave / velocity / track choice changes
@@ -111,6 +112,7 @@ inline opz::NoteTarget target() {
   opz::NoteTarget t;
   t.selectedTrack = shared.selectedTrack.load();
   t.channelsKnown = shared.channelsKnown.load();
+  t.playing = shared.playing.load();
   for (int i = 0; i < 16; ++i) t.channel[i] = shared.channel[i].load();
   return t;
 }
@@ -157,7 +159,7 @@ inline bool start() {
     return false;
   }
   if (xTaskCreatePinnedToCore(detail::task, "opz_keys", 4096, nullptr, 6, nullptr, 0) != pdPASS) return false;
-  ESP_LOGI(detail::TAG, "keyboard ready: A-' play, Z/X octave, C/V velocity, 1-8 select track, ENTER all off");
+  ESP_LOGI(detail::TAG, "keyboard ready: A-' play, Z/X octave, C/V velocity, 1-8 select track, ENTER all off, SPACE play/stop");
   return true;
 }
 

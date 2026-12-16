@@ -27,6 +27,7 @@ KeyBinding cardputerBinding(int row, int col) {
       return white[col] >= 0 ? KeyBinding{A::Note, white[col]} : KeyBinding{};
     }
     default:
+      if (col == 13) return {A::PlayStop, 0};
       if (col == 3) return {A::OctaveDown, 0};
       if (col == 4) return {A::OctaveUp, 0};
       if (col == 5) return {A::VelocityDown, 0};
@@ -43,6 +44,8 @@ int NoteKeys::trackFor(const NoteTarget& t) const {
 uint8_t NoteKeys::channelFor(const NoteTarget& t, int track) {
   return t.channelsKnown ? static_cast<uint8_t>(t.channel[track] & 0x0F) : static_cast<uint8_t>(track);
 }
+
+bool NoteKeys::sendMsg1(uint8_t a) { return send_ && send_(ctx_, &a, 1); }
 
 bool NoteKeys::sendMsg(uint8_t a, uint8_t b, uint8_t c) {
   const uint8_t msg[3] = {a, b, c};
@@ -101,6 +104,9 @@ void NoteKeys::key(int row, int col, bool down, const NoteTarget& t, bool linked
       break;
     case KeyAction::Panic:
       allOff(linked);
+      return;
+    case KeyAction::PlayStop:
+      if (linked) sendMsg1(t.playing ? 0xFC : 0xFA);
       return;
     default:
       return;
