@@ -1,0 +1,49 @@
+# Builds the Cardputer ADV firmware.
+# Publish a release on GitHub (any new tag, e.g. v0.2.0) and the two .bin files are built and attached to it.
+# "Run workflow" on the Actions tab builds them without a release (download from the run's Artifacts).
+name: Cardputer firmware
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: bash
+        env:
+          IDF_COMPONENT_MANAGER: "0"
+        run: |
+          . "$IDF_PATH/export.sh"
+          cd firmware
+          idf.py -B build-cardputer -DOPZ_CARDPUTER=ON -DIDF_TARGET=esp32s3 \
+            -DSDKCONFIG="$PWD/sdkconfig.cardputer" build merge-bin -o opz_companion_merged.bin
+          cd ..
+          python3 tools/make_cardputer_bin.py firmware/build-cardputer/opz_companion_merged.bin \
+            opz-companion-cardputer-adv.bin
+          cp firmware/build-cardputer/opz_companion.bin opz-companion-cardputer-adv-update.bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cardputer-adv-firmware
+          path: |
+            opz-companion-cardputer-adv.bin
+            opz-companion-cardputer-adv-update.bin
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: |
+            opz-companion-cardputer-adv.bin
+            opz-companion-cardputer-adv-update.bin
