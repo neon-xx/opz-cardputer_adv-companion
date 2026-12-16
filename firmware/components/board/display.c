@@ -168,15 +168,19 @@ esp_err_t display_flush_rows(int y0, int y1, const uint16_t* fb, int width) {
   if (!s_panel || width != BOARD_LCD_W) return ESP_ERR_INVALID_STATE;
   if (y0 < 0) y0 = 0;
   if (y1 > BOARD_LCD_H) y1 = BOARD_LCD_H;
+#if BOARD_LCD_RM67162
   y0 &= ~1;
-  y1 = (y1 + 1) & ~1;  // RM67162 needs even ranges; BOARD_LCD_H is even, so this stays in range
+  y1 = (y1 + 1) & ~1;  // RM67162 needs even ranges; its BOARD_LCD_H is even, so this stays in range
+#endif
   if (y1 <= y0) return ESP_OK;
   return display_strip(y0, y1 - y0, fb + (size_t)y0 * width);
 }
 
 static esp_err_t send_rect(int x0, int y0, int width, int rows, const uint16_t* fb) {
-  if (!s_panel || !fb || y0 < 0 || rows <= 0 || rows > BOARD_LCD_H - y0 || ((y0 | rows) & 1))
-    return ESP_ERR_INVALID_ARG;
+  if (!s_panel || !fb || y0 < 0 || rows <= 0 || rows > BOARD_LCD_H - y0) return ESP_ERR_INVALID_ARG;
+#if BOARD_LCD_RM67162
+  if ((y0 | rows) & 1) return ESP_ERR_INVALID_ARG;  // the RM67162 only takes even row ranges
+#endif
   const int y1 = y0 + rows;
   const int chunk_rows = CHUNK_PIXELS / width;
   int n = 0;
