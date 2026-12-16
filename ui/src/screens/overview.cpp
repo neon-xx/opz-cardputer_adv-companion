@@ -279,7 +279,11 @@ void drawTempo(Scene& s) {
   }
   const int swingY = baseline+35;
   c.text(beat.x,swingY,"SWING",l.lab,pal::kDim3);
-  if (m.swingKnown) snprintf(b,sizeof b,m.swing==127 ? "50%%" : "RAW %u",static_cast<unsigned>(m.swing));
+  // Global byte 561: 127 is no swing; shown as -127..127 around it, as on the OP-Z.
+  if (m.swingKnown) {
+    const int sw = std::min(127, static_cast<int>(m.swing) - 127);
+    snprintf(b,sizeof b,sw > 0 ? "+%d" : "%d",sw);
+  }
   else snprintf(b,sizeof b,"--");
   c.display(beat.x1(),swingY-4,b,28,m.swingKnown ? pal::kWarn : pal::kDim2,Align::Right);
   drawRuler(c,beat.x+1,beat.x1()-2,swingY+38,m.swingKnown ? m.swing : -1,pal::kWarn,true);
