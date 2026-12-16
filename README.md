@@ -7,8 +7,8 @@ USB-C.
 
 > [!NOTE]
 > **Status: tested on a real Cardputer ADV (v0.2.9).** The display, the Bluetooth link to the OP-Z, keyboard notes,
-> track selection and play/stop work so far. Known issue: the mixer page is still buggy. The OP-Z sends its levels
-> only once after it boots, then on change, so the Cardputer shows the last ones it saw as "LAST KNOWN GAIN".
+> track selection and play/stop work so far. Known issue: the mixer page doesn't work yet. Every track's level
+> shows as 100% whatever the real mixer settings are, and it doesn't change when you adjust the mixer on the OP-Z.
 > If something else looks off, see [troubleshooting](#troubleshooting).
 
 ## Install
