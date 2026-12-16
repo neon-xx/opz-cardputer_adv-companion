@@ -13,8 +13,7 @@ KeyBinding cardputerBinding(int row, int col) {
   if (row < 0 || row >= kKeyRows || col < 0 || col >= kKeyCols) return {};
   switch (row) {
     case 0:
-      if (col == 0) return {A::Follow, 0};
-      if (col >= 1 && col <= 8) return {A::LockTrack, static_cast<int8_t>(col - 1)};
+      if (col >= 1 && col <= 8) return {A::SelectTrack, static_cast<int8_t>(col - 1)};
       return {};
     case 1: {
       // w e . t y u . o p  ->  C# D#  F# G# A#  C# D#
@@ -37,7 +36,7 @@ KeyBinding cardputerBinding(int row, int col) {
 }
 
 int NoteKeys::trackFor(const NoteTarget& t) const {
-  if (view_.lockedTrack >= 0) return view_.lockedTrack;
+  if (requested_ >= 0) return requested_;
   return t.selectedTrack >= 0 && t.selectedTrack < 8 ? t.selectedTrack : lastInstrument_;
 }
 
@@ -51,6 +50,8 @@ bool NoteKeys::sendMsg(uint8_t a, uint8_t b, uint8_t c) {
 }
 
 void NoteKeys::retarget(const NoteTarget& t) {
+  // The OP-Z confirmed the requested track, or its selection changed some other way: follow it again.
+  if (requested_ >= 0 && (t.selectedTrack == requested_ || t.selectedTrack != requestedFrom_)) requested_ = -1;
   if (t.selectedTrack >= 0 && t.selectedTrack < 8) lastInstrument_ = t.selectedTrack;
   view_.track = static_cast<int8_t>(trackFor(t));
 }
@@ -90,11 +91,13 @@ void NoteKeys::key(int row, int col, bool down, const NoteTarget& t, bool linked
     case KeyAction::VelocityUp:
       if (velocityIndex_ < static_cast<int>(sizeof kVelocities / sizeof kVelocities[0]) - 1) velocityIndex_++;
       break;
-    case KeyAction::LockTrack:
-      view_.lockedTrack = b.value;
-      break;
-    case KeyAction::Follow:
-      view_.lockedTrack = -1;
+    case KeyAction::SelectTrack:
+      // Ask the OP-Z to select the track. Route notes there at once, before it reports the change.
+      if (linked) sendMsg(0xB0 | kSelectTrackChannel, kSelectTrackCC, static_cast<uint8_t>(b.value));
+      if (t.selectedTrack != b.value) {
+        requested_ = b.value;
+        requestedFrom_ = t.selectedTrack;
+      }
       break;
     case KeyAction::Panic:
       allOff(linked);

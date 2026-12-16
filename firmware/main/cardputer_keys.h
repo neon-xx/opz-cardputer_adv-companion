@@ -27,7 +27,7 @@ struct Shared {
   std::atomic<bool> channelsKnown{false};
   std::atomic<uint8_t> channel[16] = {};
   // Keyboard task -> app task (UI).
-  std::atomic<uint32_t> view{0};     // octave | velocity << 8 | track << 16 | locked << 24
+  std::atomic<uint32_t> view{0};     // octave | velocity << 8 | track << 16
   std::atomic<uint32_t> changes{0};  // bumps on octave / velocity / track choice changes
   std::atomic<uint32_t> events{0};   // key events read, for the log
 };
@@ -117,8 +117,7 @@ inline opz::NoteTarget target() {
 
 inline void publish(const opz::NoteKeys& keys) {
   const auto& v = keys.view();
-  shared.view.store(uint32_t(uint8_t(v.octave)) | uint32_t(v.velocity) << 8 | uint32_t(uint8_t(v.track)) << 16 |
-                    uint32_t(v.lockedTrack >= 0) << 24);
+  shared.view.store(uint32_t(uint8_t(v.octave)) | uint32_t(v.velocity) << 8 | uint32_t(uint8_t(v.track)) << 16);
   shared.changes.store(v.changes);
 }
 
@@ -158,7 +157,7 @@ inline bool start() {
     return false;
   }
   if (xTaskCreatePinnedToCore(detail::task, "opz_keys", 4096, nullptr, 6, nullptr, 0) != pdPASS) return false;
-  ESP_LOGI(detail::TAG, "keyboard ready: A-' play, Z/X octave, C/V velocity, 1-8 track, ` follow, ENTER all off");
+  ESP_LOGI(detail::TAG, "keyboard ready: A-' play, Z/X octave, C/V velocity, 1-8 select track, ENTER all off");
   return true;
 }
 

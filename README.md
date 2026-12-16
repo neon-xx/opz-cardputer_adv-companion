@@ -47,14 +47,13 @@ in a DAW:
 | `W E` `T Y U` `O P` | Black keys: C# D#, F# G# A#, C# D# |
 | `Z` / `X` | Octave down / up (A plays C4 to start) |
 | `C` / `V` | Velocity down / up: 20, 40, 60, 80, **100**, 127 |
-| `1`–`8` | Play on that track (KICK … CHORD), whatever is selected on the OP-Z |
-| `` ` `` | Follow the track selected on the OP-Z again (the default) |
+| `1`–`8` | Select that track (KICK … CHORD) on the OP-Z itself, with CC 102 on channel 1 |
 | `ENTER` | All notes off |
 
-A bar at the bottom of the screen shows the octave, velocity and target track for a moment after you change them.
-Notes go on each track's MIDI channel as set on the OP-Z, or channel = track number if it has not reported its MIDI
-settings yet. When the OP-Z has a non-instrument track selected (FX, TAPE, MASTER and so on), notes stay on the last
-instrument track. If they make no sound, check that MIDI in is enabled for that track on the OP-Z.
+A bar at the bottom of the screen shows the octave, velocity and track for a moment after you change them.
+Notes always go to the track selected on the OP-Z, on that track's MIDI channel as set on the OP-Z (or channel = track
+number if it has not reported its MIDI settings yet). When the OP-Z has a non-instrument track selected (FX, TAPE,
+MASTER and so on), notes stay on the last instrument track. The number keys need incoming MIDI enabled on the OP-Z. If they make no sound, check that MIDI in is enabled for that track on the OP-Z.
 
 There is one velocity for all notes, because the keys are not pressure sensitive. Big chords can lose a note on a
 matrix keyboard like this one.

@@ -6,7 +6,7 @@
 //   white keys  A S D F G H J K L ; '   = C D E F G A B C D E F
 //   black keys   W E   T Y U   O P      = C# D#  F# G# A#  C# D#
 //   Z / X  octave down / up       C / V  velocity down / up
-//   1-8    play on that track     `      follow the track selected on the OP-Z (default)
+//   1-8    select that track on the OP-Z (CC 102, channel 1); notes always go to the OP-Z's selected track
 //   ENTER  all notes off
 #pragma once
 #include <cstddef>
@@ -16,10 +16,10 @@ namespace opz {
 
 constexpr int kKeyRows = 4, kKeyCols = 14;
 
-enum class KeyAction : uint8_t { None, Note, OctaveDown, OctaveUp, VelocityDown, VelocityUp, LockTrack, Follow, Panic };
+enum class KeyAction : uint8_t { None, Note, OctaveDown, OctaveUp, VelocityDown, VelocityUp, SelectTrack, Panic };
 struct KeyBinding {
   KeyAction action = KeyAction::None;
-  int8_t value = 0;  // semitone for Note, 0-based track for LockTrack
+  int8_t value = 0;  // semitone for Note, 0-based track for SelectTrack
 };
 KeyBinding cardputerBinding(int row, int col);
 
@@ -37,14 +37,15 @@ class NoteKeys {
   static constexpr int kMinOctave = 0, kMaxOctave = 8;
   static constexpr int kVelocities[] = {20, 40, 60, 80, 100, 127};
   static constexpr int kDefaultVelocityIndex = 4;
-  static constexpr int kFallbackTrack = 5;      // LEAD, when following a non-instrument track
+  static constexpr int kFallbackTrack = 5;      // LEAD, when the OP-Z has a non-instrument track selected
+  static constexpr uint8_t kSelectTrackCC = 102;  // OP-Z MIDI guide: "active track | 102 | 0 | 0-15"
+  static constexpr uint8_t kSelectTrackChannel = 0;  // MIDI channel 1
 
   struct View {
     int8_t octave = kDefaultOctave;
     uint8_t velocity = 100;
-    int8_t lockedTrack = -1;    // -1: following the OP-Z
     int8_t track = kFallbackTrack;  // track the next note goes to
-    uint32_t changes = 0;       // bumps when octave, velocity or track choice change (UI toast)
+    uint32_t changes = 0;       // bumps when octave, velocity or the selected track change (UI toast)
   };
 
   NoteKeys(Send send, void* ctx) : send_(send), ctx_(ctx) {}
@@ -72,6 +73,8 @@ class NoteKeys {
   View view_;
   int velocityIndex_ = kDefaultVelocityIndex;
   int lastInstrument_ = kFallbackTrack;
+  // A track asked for with 1-8, used for notes until the OP-Z reports a selection (it, or any other change).
+  int requested_ = -1, requestedFrom_ = -1;
   Held held_[kKeyRows][kKeyCols];
 };
 

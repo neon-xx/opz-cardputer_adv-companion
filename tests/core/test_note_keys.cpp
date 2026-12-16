@@ -71,10 +71,10 @@ TEST_CASE("note keys: release uses the pressed note and channel after octave and
   const auto t = selected(5);
   press(k, kA, t);
   press(k, kX, t);       // octave up while held
-  press(k, kOne, t);     // lock to KICK while held
+  press(k, kOne, t);     // select KICK while held
   release(k, kA, selected(2));
   CHECK(out.msgs.back() == std::vector<uint8_t>{0x85, 60, 0});
-  press(k, kA, t);
+  press(k, kA, selected(0));  // the OP-Z confirmed KICK
   CHECK(out.msgs.back() == std::vector<uint8_t>{0x90, 72, 100});
 }
 
@@ -98,7 +98,7 @@ TEST_CASE("note keys: octave and velocity are clamped and reported for the UI") 
   CHECK(k.view().changes > before);
 }
 
-TEST_CASE("note keys: following skips non-instrument tracks, number keys lock, backtick follows again") {
+TEST_CASE("note keys: notes follow the OP-Z's track and skip non-instrument tracks") {
   Out out;
   NoteKeys k(Out::send, &out);
   press(k, kA, selected(3));
@@ -107,14 +107,46 @@ TEST_CASE("note keys: following skips non-instrument tracks, number keys lock, b
   press(k, kA, selected(10));  // TAPE selected: keep the last instrument track
   CHECK(out.msgs.back()[0] == 0x93);
   release(k, kA, selected(10));
-  press(k, kEight, selected(10));
-  CHECK(k.view().lockedTrack == 7);
-  press(k, kA, selected(1));
+}
+
+TEST_CASE("note keys: number keys send CC 102 on channel 1 and route notes before the OP-Z confirms") {
+  Out out;
+  NoteKeys k(Out::send, &out);
+  press(k, kEight, selected(2));
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 102, 7});
+  CHECK(k.view().track == 7);
+  press(k, kA, selected(2));  // OP-Z has not reported yet: still goes to CHORD
   CHECK(out.msgs.back()[0] == 0x97);
+  release(k, kA, selected(2));
+  press(k, kA, selected(7));  // confirmed
+  CHECK(out.msgs.back()[0] == 0x97);
+  release(k, kA, selected(7));
+  press(k, kA, selected(1));  // then changed on the OP-Z itself: follow it
+  CHECK(out.msgs.back()[0] == 0x91);
   release(k, kA, selected(1));
-  press(k, kTick, selected(1));
-  CHECK(k.view().lockedTrack == -1);
-  CHECK(k.view().track == 1);
+  press(k, kOne, selected(1));
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 102, 0});
+  press(k, kTick, selected(0));  // backtick does nothing now
+  CHECK(k.view().track == 0);
+}
+
+TEST_CASE("note keys: a request the OP-Z ignores gives way when its selection changes") {
+  Out out;
+  NoteKeys k(Out::send, &out);
+  press(k, kOne, selected(4));
+  CHECK(k.view().track == 0);
+  k.retarget(selected(4));
+  CHECK(k.view().track == 0);  // still waiting
+  k.retarget(selected(6));
+  CHECK(k.view().track == 6);  // the OP-Z moved elsewhere: follow it
+}
+
+TEST_CASE("note keys: number keys while unlinked only change routing") {
+  Out out;
+  NoteKeys k(Out::send, &out);
+  press(k, kOne, selected(4), false);
+  CHECK(out.msgs.empty());
+  CHECK(k.view().track == 0);
 }
 
 TEST_CASE("note keys: nothing is sent while unlinked, forget drops held notes, enter releases all") {

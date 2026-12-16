@@ -258,7 +258,6 @@ void appTask(void*) {
       frame.model.keys.octave = static_cast<int8_t>(keyView & 0xFF);
       frame.model.keys.velocity = static_cast<uint8_t>(keyView >> 8);
       frame.model.keys.track = static_cast<int8_t>(keyView >> 16);
-      frame.model.keys.locked = (keyView >> 24) & 1;
       lastKeysShow = keysShow;
       lastKeyView = keyView;
 #endif

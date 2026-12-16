@@ -66,7 +66,6 @@ struct KeysView {
   int8_t octave = 0;
   uint8_t velocity = 0;
   int8_t track = -1;           // where notes go
-  bool locked = false;         // false: follows the OP-Z's selected track
 };
 
 struct UiModel {

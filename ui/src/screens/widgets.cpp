@@ -48,9 +48,7 @@ void drawKeysOverlay(Scene& s) {
   char left[24];
   snprintf(left, sizeof left, "OCT %d  VEL %u", k.octave, static_cast<unsigned>(k.velocity));
   c.text(s.L.m, y + 8, left, lab, pal::kInk);
-  char right[24];
-  snprintf(right, sizeof right, "%s %s", k.locked ? "TO" : "FOLLOW", trackLabel(k.track));
-  c.text(s.L.w - s.L.m, y + 8, right, lab, k.locked ? pal::kWarn : pal::kGreen, Align::Right);
+  c.text(s.L.w - s.L.m, y + 8, trackLabel(k.track), lab, pal::kGreen, Align::Right);
 }
 
 // Sequencer strip after the app: numbered cells in groups of four, one dot per step, then the track
