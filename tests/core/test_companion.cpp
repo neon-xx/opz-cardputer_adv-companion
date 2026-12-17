@@ -798,3 +798,22 @@ TEST_CASE("a parameter change on the selected track shows its page, other tracks
   r.feed({0xB2, 15, 70});  // SNARE's pan: not the selected track
   CHECK(s.panel.page == 1);
 }
+
+TEST_CASE("the Cardputer's own track select shows at once; its MIDI-in parameter CCs show their page") {
+  Rig r;
+  r.sync();
+  const OpzState& s = r.st();
+  r.c->selectTrack(5);
+  CHECK(s.panel.track == 5);
+  r.c->showControl(5, 35);  // relative CC 35 = CC 4 (resonance): the first page
+  CHECK(s.panel.pageKnown);
+  CHECK(s.panel.page == 0);
+  r.c->showControl(5, 46);  // relative CC 46 = CC 15 (pan): the SEND page
+  CHECK(s.panel.page == 3);
+  r.c->showControl(2, 5);  // another track's attack: page stays
+  CHECK(s.panel.page == 3);
+  r.c->showControl(5, 102);  // not a parameter
+  CHECK(s.panel.page == 3);
+  r.c->selectTrack(16);  // out of range: ignored
+  CHECK(s.panel.track == 5);
+}

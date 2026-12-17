@@ -62,6 +62,12 @@ void drawKeysOverlay(Scene& s) {
     c.text(s.L.w - s.L.m, y + 8, right, lab, k.monitorOut < 0 ? pal::kWarn : pal::kGreen, Align::Right);
     return;
   }
+  if (k.routeToast) {
+    c.text(s.L.m, y + 8, "MIDI IN TRACK", lab, pal::kInk);
+    c.text(s.L.w - s.L.m, y + 8, k.routeCardputer ? "CARDPUTER" : "OP-Z ACTIVE", lab,
+           k.routeCardputer ? pal::kGreen : pal::kWarn, Align::Right);
+    return;
+  }
   if (k.convertToast) {
     c.text(s.L.m, y + 8, "MIDI IN CC 32-49", lab, pal::kInk);
     c.text(s.L.w - s.L.m, y + 8, k.convert ? "OFFSET TO 2S COMP" : "STRAIGHT THRU", lab,

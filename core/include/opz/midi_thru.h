@@ -10,10 +10,13 @@
 // controllers (e.g. the Launchkey MK4) send binary offset (65 = +1, 63 = -1). With convert on (the default),
 // CCs 32-49 are converted; a centred value (64, no movement) is dropped.
 //
-// Active track: the OP-Z's "channel one to active" setting redirects notes on channel 1 to the selected track,
-// but not parameter CCs, which always change track 1. With convert on and the active channel known, parameter
-// CCs (absolute 1-18, relative 32-49) on channel 1 are moved to the selected track's channel.
-// With convert off (the \ key: straight thru), everything passes exactly as received.
+// Track routing (setRouteNotes, the ] key), for channel 1 only; other channels always pass unchanged:
+//  - on (the default in the firmware): the Cardputer is the active track. Notes, poly / channel aftertouch, pitch
+//    bend and parameter CCs (absolute 1-18, relative 32-49) on channel 1 go to the channel of the track the
+//    Cardputer shows. A note-off goes where its note-on went, so changing track while holding a key can't leave a
+//    note hanging. Set the OP-Z's "channel one to active" off for this.
+//  - off: channel 1 passes unchanged and the OP-Z's own "channel one to active" setting does the routing.
+// Track select (CC 102 on channel 1, value = track counted from 1) always passes, and is followed at once.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -28,24 +31,36 @@ class MidiThru {
   struct Stats {
     uint32_t forwarded = 0;  // messages handed to send
     uint32_t converted = 0;  // relative CCs rewritten to two's complement
-    uint32_t redirected = 0; // parameter CCs moved from channel 1 to the selected track's channel
+    uint32_t routed = 0;     // channel 1 messages moved to the selected track's channel
     uint32_t dropped = 0;    // SysEx, active sensing, reset, centred relative CCs, stray bytes
     uint32_t failed = 0;     // send returned false
     // The last relative CC (32-49) seen, for an on-screen monitor: number, value received, value sent (-1 none).
     uint32_t relativeSeen = 0;
     uint8_t lastCc = 0, lastIn = 0, lastChannel = 0;  // lastChannel: 0-15, as sent
     int16_t lastOut = -1;
+    // Track select (CC 102) forwarded: counter and track (0-based).
+    uint32_t trackSelects = 0;
+    int8_t lastTrackSelect = -1;
+    // Parameter CC (1-18, 32-49) forwarded, on any channel: counter, CC number and channel (0-15) as sent.
+    uint32_t paramTouches = 0;
+    uint8_t lastParamCc = 0, lastParamChannel = 0;
   };
+  static constexpr uint8_t kSelectTrackCc = 102;
 
-  MidiThru(Send send, void* ctx) : send_(send), ctx_(ctx) {}
+  MidiThru(Send send, void* ctx);
 
   void feed(uint8_t b);
   void feed(const uint8_t* data, size_t len) {
     for (size_t i = 0; i < len; ++i) feed(data[i]);
   }
   void setConvert(bool on) { convert_ = on; }
-  // MIDI channel (0-15) of the OP-Z's selected track, or -1 when unknown.
-  void setActiveChannel(int channel) { activeChannel_ = channel; }
+  void setRouteNotes(bool on) { route_ = on; }
+  // The selected track (0-15, -1 unknown) and each track's channel (nullptr: track N on channel N, the OP-Z
+  // default). A track select passed through is used until the selection reported here catches up with it.
+  void setTarget(int track, const uint8_t channels[16]);
+  void setActiveChannel(int channel) { setTarget(channel, nullptr); }  // tests: track N on channel N
+  int track() const { return requested_ >= 0 ? requested_ : track_; }
+  bool routeNotes() const { return route_; }
   static bool isParameterCc(uint8_t cc) { return (cc >= 1 && cc <= 18) || (cc >= kFirstRelativeCc && cc <= kLastRelativeCc); }
   bool convert() const { return convert_; }
   const Stats& stats() const { return stats_; }
@@ -58,12 +73,17 @@ class MidiThru {
   static size_t usbEventBytes(const uint8_t packet[4], uint8_t out[3]);
 
  private:
-  void emit(const uint8_t* msg, size_t len);
+  bool emit(const uint8_t* msg, size_t len);
+  int activeChannel() const;
+  void route(uint8_t msg[3]);
 
   Send send_;
   void* ctx_;
   bool convert_ = true;
-  int activeChannel_ = -1;
+  bool route_ = false;
+  int track_ = -1, requested_ = -1, requestedFrom_ = -1;
+  uint8_t channels_[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
+  uint8_t noteChannel_[128];  // channel each sounding channel-1 note went to, 0xFF: none
   bool sysex_ = false;
   uint8_t status_ = 0;  // running status (channel) or pending system common
   uint8_t data_[2] = {};

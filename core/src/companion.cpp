@@ -502,6 +502,24 @@ struct Companion::Impl {
     }
   }
 
+  void selectTrack(int t) {
+    if (t < 0 || t >= static_cast<int>(kTracks) || st.panel.track == t) return;
+    st.panel.track = static_cast<int8_t>(t);
+    touch();
+  }
+
+  void showControl(uint8_t ch, uint8_t cc) {
+    if (cc >= 32 && cc <= 49) cc = static_cast<uint8_t>(cc - 31);
+    const int param = paramForCC(cc);
+    const int t = trackForChannel(ch & 0x0F);
+    if (param < 0 || t < 0) return;
+    const uint8_t before = st.panel.page;
+    const bool knownBefore = st.panel.pageKnown;
+    const int8_t trackBefore = st.panel.track;
+    adoptDialTrack(static_cast<size_t>(t), static_cast<size_t>(param));
+    if (st.panel.page != before || st.panel.pageKnown != knownBefore || st.panel.track != trackBefore) touch();
+  }
+
   void realtime(uint8_t b, double now) {
     switch (b) {
       case 0xF8:
@@ -610,6 +628,8 @@ void Companion::tick(double now) {
   OPZ_IMPL.tick(now);
 }
 
+void Companion::selectTrack(int track) { OPZ_IMPL.selectTrack(track); }
+void Companion::showControl(uint8_t channel, uint8_t cc) { OPZ_IMPL.showControl(channel, cc); }
 void Companion::onSysEx(const uint8_t* data, size_t len) { OPZ_IMPL.onSysEx(data, len, now_); }
 void Companion::onChannelMessage(uint8_t status, uint8_t d1, uint8_t d2) { OPZ_IMPL.channelMessage(status, d1, d2, now_); }
 void Companion::onRealtime(uint8_t byte) { OPZ_IMPL.realtime(byte, now_); }

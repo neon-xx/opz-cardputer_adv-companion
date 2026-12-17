@@ -216,3 +216,21 @@ TEST_CASE("note keys: backslash toggles MIDI IN conversion, on by default, and s
   press(k, kX, t);  // another setting: the toast goes back to octave / velocity
   CHECK_FALSE(k.view().convertChanged);
 }
+
+TEST_CASE("note keys: ] toggles MIDI IN track routing, Cardputer by default") {
+  Out out;
+  NoteKeys k(Out::send, &out);
+  const auto t = selected(5);
+  CHECK(k.view().routeCardputer);
+  CHECK(cardputerBinding(1, 12).action == KeyAction::ToggleRoute);
+  const int bracket[2] = {1, 12};
+  press(k, bracket, t);
+  CHECK_FALSE(k.view().routeCardputer);
+  CHECK(k.view().routeChanged);
+  CHECK_FALSE(k.view().convertChanged);
+  CHECK(out.msgs.empty());
+  press(k, kBackslash, t);  // the other toggle takes over the toast
+  CHECK_FALSE(k.view().routeChanged);
+  CHECK(k.view().convertChanged);
+  CHECK_FALSE(k.view().routeCardputer);  // the backslash key left it alone
+}

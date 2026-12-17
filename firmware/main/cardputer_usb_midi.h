@@ -43,9 +43,9 @@ struct Device {
   usb_transfer_t* xfer = nullptr;
   uint8_t interface = 0, endpoint = 0, newAddress = 0;
   bool claimed = false, inFlight = false, gone = false, opened = false;
-  uint32_t seen = 0;
 };
 inline Device device;
+inline midiin::Reported reported;  // lives as long as thru(), across devices
 
 inline opz::MidiThru& thru() {
   static opz::MidiThru t(midiin::detail::sendToOpz, nullptr);
@@ -66,7 +66,7 @@ inline void onTransfer(usb_transfer_t* x) {
         shared.packets.fetch_add(1);
       }
     }
-    midiin::report(t.stats(), d.seen);
+    midiin::report(t.stats(), reported);
   }
   if (!d.gone && (x->status == USB_TRANSFER_STATUS_COMPLETED || x->status == USB_TRANSFER_STATUS_TIMED_OUT)) {
     if (usb_host_transfer_submit(x) == ESP_OK) d.inFlight = true;
@@ -204,9 +204,9 @@ inline bool start() {
 
 inline void logStats() {
   const auto& s = detail::thru().stats();
-  ESP_LOGI(detail::TAG, "status %u, %u packets, forwarded %u, converted %u, redirected %u, dropped %u, failed %u",
+  ESP_LOGI(detail::TAG, "status %u, %u packets, forwarded %u, converted %u, routed %u, dropped %u, failed %u",
            unsigned(shared.status.load()), unsigned(shared.packets.load()), unsigned(s.forwarded),
-           unsigned(s.converted), unsigned(s.redirected), unsigned(s.dropped), unsigned(s.failed));
+           unsigned(s.converted), unsigned(s.routed), unsigned(s.dropped), unsigned(s.failed));
 }
 
 }  // namespace usbmidi

@@ -180,7 +180,7 @@ void appTask(void*) {
   constexpr double kKeysToastSeconds = 1.5;
   uint32_t lastKeyChanges = cardkeys::shared.changes.load(), lastKeyView = 0;
   double keysUntil = 0, monitorUntil = 0;
-  uint32_t lastRelativeSeen = 0, lastUsbChanges = 0;
+  uint32_t lastRelativeSeen = 0, lastUsbChanges = 0, lastTrackRequest = 0, lastTouchSeen = 0;
   double usbUntil = 0;
   bool lastKeysShow = false;
 #endif
@@ -231,6 +231,18 @@ void appTask(void*) {
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
     // Keyboard notes: tell the keyboard task where notes go, and show its octave/velocity/track toast.
     {
+      // A track selected from here (1-8 keys, CC 102 from MIDI in) and the page of a parameter CC from MIDI in:
+      // shown at once, before the OP-Z reports anything.
+      const uint32_t request = cardkeys::shared.trackRequest.load();
+      if (request != lastTrackRequest) {
+        lastTrackRequest = request;
+        comp.selectTrack(request & 0xFF);
+      }
+      const midiin::Touch touch = midiin::lastTouch();
+      if (touch.seen != lastTouchSeen) {
+        lastTouchSeen = touch.seen;
+        comp.showControl(touch.channel, touch.cc);
+      }
       const auto& st = comp.state();
       cardkeys::shared.selectedTrack.store(st.panel.track);
       cardkeys::shared.channelsKnown.store(st.midi.valid);
@@ -256,8 +268,10 @@ void appTask(void*) {
       keysUntil = std::max(keysUntil, usbUntil);
     }
     const bool usbShow = now < usbUntil && !monitorShow;
-    const uint32_t keyView = cardkeys::shared.view.load() ^ (monitorShow ? (rel.seen << 26) : 0) ^
-                             (usbShow ? ((usbChanges & 0xF) << 27) : 0);
+    const uint32_t rawView = cardkeys::shared.view.load();
+    // keyView only tells when to redraw: monitor and USB changes are folded in.
+    const uint32_t keyView = rawView ^ (monitorShow ? (rel.seen * 0x9E3779B1u) : 0) ^
+                             (usbShow ? ((usbChanges & 0xF) << 28) : 0);
     const bool keysShow = now < keysUntil;
     const bool keysDirty = keysShow != lastKeysShow || (keysShow && keyView != lastKeyView);
 #else
@@ -277,11 +291,13 @@ void appTask(void*) {
       ui::buildModel(frame.model, comp.state(), now);
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
       frame.model.keys.show = keysShow;
-      frame.model.keys.octave = static_cast<int8_t>(keyView & 0xFF);
-      frame.model.keys.velocity = static_cast<uint8_t>(keyView >> 8);
-      frame.model.keys.track = static_cast<int8_t>(keyView >> 16);
-      frame.model.keys.convert = (keyView >> 24) & 1;
-      frame.model.keys.convertToast = (keyView >> 25) & 1;
+      frame.model.keys.octave = static_cast<int8_t>(rawView & 0xFF);
+      frame.model.keys.velocity = static_cast<uint8_t>(rawView >> 8);
+      frame.model.keys.track = static_cast<int8_t>(rawView >> 16);
+      frame.model.keys.convert = (rawView >> 24) & 1;
+      frame.model.keys.convertToast = (rawView >> 25) & 1;
+      frame.model.keys.routeCardputer = (rawView >> 26) & 1;
+      frame.model.keys.routeToast = (rawView >> 27) & 1;
       frame.model.keys.monitor = monitorShow;
       frame.model.keys.monitorCc = rel.cc;
       frame.model.keys.monitorIn = rel.in;

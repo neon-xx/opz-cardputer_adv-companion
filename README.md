@@ -51,7 +51,8 @@ in a DAW:
 | `1`–`8` | Select that track (KICK … CHORD) on the OP-Z itself: CC 102 on channel 1, value = track number |
 | `ENTER` | All notes off |
 | `SPACE` | Play / stop the OP-Z (MIDI start / stop) |
-| `\` | Unit MIDI in: convert CCs 32–49 from binary offset (default) or pass them straight through |
+| `\` | MIDI in: convert CCs 32–49 from binary offset (default) or pass them straight through |
+| `]` | MIDI in: channel 1 goes to the Cardputer's shown track (default) or the OP-Z's active track |
 
 A bar at the bottom of the screen shows the octave, velocity and track for a moment after you change them.
 Notes always go to the track selected on the OP-Z, on that track's MIDI channel as set on the OP-Z (or channel = track
@@ -71,17 +72,27 @@ its switch to **BYPASS**. Whatever arrives at its MIDI IN socket goes straight o
 - **Relative CCs 32–49:** the OP-Z reads these as two's complement (1 = +1, 127 = −1). Controllers such as the
   Launchkey MK4 send binary offset (65 = +1, 63 = −1), so they are converted by default. A centred value (64) is
   dropped, since it means no movement.
-- **Selected track:** the OP-Z's "channel one to active" setting moves notes on channel 1 to the selected track,
-  but not parameter CCs, which always change track 1. So parameter CCs (1–18 and 32–49) arriving on channel 1 are
-  moved to the selected track's channel. Other channels and other CCs, such as CC 102 track select, pass unchanged.
+- **Track routing (`]`):** what happens to channel 1, switched with `]` (the bar shows MIDI IN TRACK):
+  - **CARDPUTER** (default): notes, aftertouch, pitch bend and parameter CCs (1–18 and 32–49) on channel 1 go to
+    the track the Cardputer shows. A note-off goes where its note-on went, so changing track mid-note can't leave a
+    note hanging. Turn the OP-Z's **channel one to active** setting **off** for this.
+  - **OP-Z ACTIVE**: channel 1 passes unchanged and the OP-Z's own **channel one to active** setting routes it.
+  - Either way, other channels, mutes, transport and the other CCs pass unchanged.
+- **Track select:** CC 102 on channel 1 (value = track counted from 1) is passed on, and the Cardputer switches to
+  that track at once, as it does for its own 1–8 keys. Selecting a track on the OP-Z itself shows up when the OP-Z
+  reports it.
+- **Page follow:** a parameter CC from MIDI in switches the screen to the page that parameter is on (for example
+  filter cutoff on the LFO page jumps to the first page), when it is for the track on screen.
 - **`\`** switches CCs 32–49 between converted (default, the bar shows OFFSET TO 2S COMP) and straight
-  pass-through (STRAIGHT THRU), which also turns off the move to the selected track. It is back on after a restart.
+  pass-through (STRAIGHT THRU), for controllers that already send two's complement.
+
+Both `\` and `]` are back to their defaults after a restart.
 
 The serial log prints a `midi-in` line every 2 s with bytes received and messages forwarded, converted and dropped.
 
 ### USB MIDI keyboard
 
-A class-compliant USB MIDI keyboard on the Cardputer's USB-C port works the same way (same rules, same `\` mode). The
+A class-compliant USB MIDI keyboard on the Cardputer's USB-C port works the same way (same rules, same `\` and `]` modes). The
 Cardputer is the USB host, so it can't power itself from that port: use a powered USB OTG hub that feeds both the
 Cardputer and the keyboard. One MIDI device at a time; the bar shows USB MIDI CONNECTED when one is found.
 

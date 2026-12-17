@@ -106,6 +106,13 @@ class Companion : private MidiHandler {
   // Last mixer levels known from an earlier run (e.g. saved by the platform); shown as stale until fresh ones come.
   void seedLevels(const uint8_t levels[kTracks]);
 
+  // The track the Cardputer selected itself (its 1-8 keys, or a track select it passed on from MIDI in), shown at
+  // once instead of when the OP-Z next reports its selection.
+  void selectTrack(int track);
+  // A parameter CC sent to the OP-Z from here (MIDI in), on a MIDI channel 0-15: shows that parameter's page when
+  // it is on the selected track, as for the OP-Z's own dials. Relative CCs 32-49 count as 1-18.
+  void showControl(uint8_t channel, uint8_t cc);
+
   const OpzState& state() const { return st_; }
   const MidiStreamStats& midiStats() const { return parser_.stats(); }
   MidiStreamParser& midiParser() { return parser_; }  // for transport decoders (e.g. BleMidiDecoder)

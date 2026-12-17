@@ -19,6 +19,7 @@ KeyBinding cardputerBinding(int row, int col) {
       // w e . t y u . o p  ->  C# D#  F# G# A#  C# D#
       static const int8_t black[kKeyCols] = {-1, -1, 1, 3, -1, 6, 8, 10, -1, 13, 15, -1, -1, -1};
       if (col == 13) return {A::ToggleConvert, 0};  // backslash
+      if (col == 12) return {A::ToggleRoute, 0};    // ]
       return black[col] >= 0 ? KeyBinding{A::Note, black[col]} : KeyBinding{};
     }
     case 2: {
@@ -112,6 +113,13 @@ void NoteKeys::key(int row, int col, bool down, const NoteTarget& t, bool linked
     case KeyAction::ToggleConvert:
       view_.convertRelative = !view_.convertRelative;
       view_.convertChanged = true;
+      view_.routeChanged = false;
+      view_.changes++;
+      return;
+    case KeyAction::ToggleRoute:
+      view_.routeCardputer = !view_.routeCardputer;
+      view_.routeChanged = true;
+      view_.convertChanged = false;
       view_.changes++;
       return;
     default:
@@ -120,6 +128,7 @@ void NoteKeys::key(int row, int col, bool down, const NoteTarget& t, bool linked
   view_.velocity = static_cast<uint8_t>(kVelocities[velocityIndex_]);
   view_.track = static_cast<int8_t>(trackFor(t));
   view_.convertChanged = false;
+  view_.routeChanged = false;
   view_.changes++;
 }
 

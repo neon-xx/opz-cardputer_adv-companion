@@ -3,7 +3,8 @@
 //  - M5 Unit MIDI (SAM2695) on the Grove port, switch on BYPASS: its MIDI IN reaches Grove G1 at 31250 baud.
 //  - A USB MIDI keyboard (cardputer_usb_midi.h), through the same rules.
 // Parsing, filtering, the relative-CC conversion and the channel-1 redirect are in core (opz::MidiThru, host-tested).
-// The \ key switches conversion and redirect off (straight thru) or on (cardkeys::shared.view bit 24).
+// The \ key switches the CC 32-49 conversion (cardkeys::shared.view bit 24); the ] key switches channel-1 routing
+// between the Cardputer's shown track and the OP-Z's own active track (bit 26).
 #pragma once
 #include <atomic>
 
@@ -24,6 +25,8 @@ constexpr uart_port_t kUart = UART_NUM_1;
 constexpr int kBaud = 31250;
 
 inline std::atomic<uint32_t> bytes{0};
+// Last parameter CC forwarded from any input, for the page to follow: counter << 16 | channel << 8 | cc.
+inline std::atomic<uint32_t> paramTouch{0};
 // Last relative CC from any input: counter, and cc | in << 8 | (out + 1) << 16 | channel << 24 (out + 1 = 0: dropped).
 inline std::atomic<uint32_t> relativeSeen{0}, relativeLast{0};
 
@@ -40,17 +43,33 @@ inline bool sendToOpz(void*, const uint8_t* msg, size_t len) {
 
 // Same settings for every input: the \ mode and the OP-Z's selected track's channel.
 inline void configure(opz::MidiThru& thru) {
-  thru.setConvert((cardkeys::shared.view.load() >> 24) & 1);
-  const int track = cardkeys::shared.selectedTrack.load();
-  thru.setActiveChannel(track < 0 || track > 15 ? -1
-                        : cardkeys::shared.channelsKnown.load() ? cardkeys::shared.channel[track].load() & 0x0F
-                                                                 : track);
+  const uint32_t view = cardkeys::shared.view.load();
+  thru.setConvert((view >> 24) & 1);
+  thru.setRouteNotes((view >> 26) & 1);
+  uint8_t channels[16];
+  for (int i = 0; i < 16; ++i) channels[i] = cardkeys::shared.channel[i].load();
+  thru.setTarget(cardkeys::shared.selectedTrack.load(), cardkeys::shared.channelsKnown.load() ? channels : nullptr);
 }
 
-// After feeding: publish a new relative CC to the on-screen monitor. seenBefore is per input.
-inline void report(const opz::MidiThru::Stats& s, uint32_t& seenBefore) {
-  if (s.relativeSeen == seenBefore) return;
-  seenBefore = s.relativeSeen;
+// Per input: what report() already published.
+struct Reported {
+  uint32_t relative = 0, trackSelects = 0, paramTouches = 0;
+};
+
+// After feeding: tell the app about a track select passed on, a parameter CC (its page), and a new relative CC
+// (the on-screen monitor).
+inline void report(const opz::MidiThru::Stats& s, Reported& r) {
+  if (s.trackSelects != r.trackSelects) {
+    r.trackSelects = s.trackSelects;
+    cardkeys::requestTrack(s.lastTrackSelect);
+  }
+  if (s.paramTouches != r.paramTouches) {
+    r.paramTouches = s.paramTouches;
+    detail::paramTouch.store(((detail::paramTouch.load() >> 16) + 1) << 16 | uint32_t(s.lastParamChannel) << 8 |
+                             s.lastParamCc);
+  }
+  if (s.relativeSeen == r.relative) return;
+  r.relative = s.relativeSeen;
   detail::relativeLast.store(uint32_t(s.lastCc) | uint32_t(s.lastIn) << 8 | uint32_t(s.lastOut + 1) << 16 |
                              uint32_t(s.lastChannel) << 24);
   detail::relativeSeen.fetch_add(1);
@@ -64,7 +83,7 @@ inline opz::MidiThru& uartThru() {
 
 inline void task(void*) {
   opz::MidiThru& thru = uartThru();
-  uint32_t seen = 0;
+  Reported seen;
   uint8_t buf[64];
   for (;;) {
     const int n = uart_read_bytes(kUart, buf, sizeof buf, pdMS_TO_TICKS(20));
@@ -101,6 +120,16 @@ inline bool start() {
   return true;
 }
 
+// Last parameter CC forwarded: counter (0: none yet), channel 0-15, CC.
+struct Touch {
+  uint32_t seen;
+  uint8_t channel, cc;
+};
+inline Touch lastTouch() {
+  const uint32_t v = detail::paramTouch.load();
+  return {v >> 16, uint8_t((v >> 8) & 0x0F), uint8_t(v)};
+}
+
 struct Relative {
   uint32_t seen;
   uint8_t cc, in;
@@ -115,8 +144,8 @@ inline Relative lastRelative() {
 
 inline void logStats() {
   const auto& s = detail::uartThru().stats();
-  ESP_LOGI(detail::TAG, "grove: %u bytes, forwarded %u, converted %u, redirected %u, dropped %u, failed %u",
-           unsigned(detail::bytes.load()), unsigned(s.forwarded), unsigned(s.converted), unsigned(s.redirected),
+  ESP_LOGI(detail::TAG, "grove: %u bytes, forwarded %u, converted %u, routed %u, dropped %u, failed %u",
+           unsigned(detail::bytes.load()), unsigned(s.forwarded), unsigned(s.converted), unsigned(s.routed),
            unsigned(s.dropped), unsigned(s.failed));
 }
 

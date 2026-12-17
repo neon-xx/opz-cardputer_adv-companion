@@ -128,33 +128,103 @@ TEST_CASE("midi thru: the last relative CC is reported for the monitor") {
   CHECK(t.stats().lastCc == 35);
 }
 
-TEST_CASE("midi thru: parameter CCs on channel 1 follow the selected track") {
+TEST_CASE("midi thru: routing on, channel 1 follows the selected track") {
   Out out;
   MidiThru t(Out::send, &out);
+  t.setRouteNotes(true);
   t.setActiveChannel(5);  // LEAD selected
-  feed(t, {0xB0, 33, 65, 1, 100, 102, 3, 0xB2, 33, 65, 0x90, 60, 100});
-  REQUIRE(out.msgs.size() == 5);
-  CHECK(out.msgs[0] == std::vector<uint8_t>{0xB5, 33, 1});    // relative, converted and redirected
-  CHECK(out.msgs[1] == std::vector<uint8_t>{0xB5, 1, 100});   // absolute parameter CC, redirected
+  feed(t, {0xB0, 33, 65, 1, 100, 102, 3, 64, 127, 0xB2, 33, 65, 0x90, 60, 100, 0xE0, 0, 64, 0xD0, 50, 0xC0, 4});
+  REQUIRE(out.msgs.size() == 9);
+  CHECK(out.msgs[0] == std::vector<uint8_t>{0xB5, 33, 1});    // relative, converted and routed
+  CHECK(out.msgs[1] == std::vector<uint8_t>{0xB5, 1, 100});   // absolute parameter CC, routed
   CHECK(out.msgs[2] == std::vector<uint8_t>{0xB0, 102, 3});   // track select: a system CC, stays on channel 1
-  CHECK(out.msgs[3] == std::vector<uint8_t>{0xB2, 33, 1});    // other channels untouched
-  CHECK(out.msgs[4] == std::vector<uint8_t>{0x90, 60, 100});  // notes: the OP-Z redirects those itself
-  CHECK(t.stats().redirected == 2);
+  CHECK(out.msgs[3] == std::vector<uint8_t>{0xB0, 64, 127});  // other CCs stay
+  CHECK(out.msgs[4] == std::vector<uint8_t>{0xB2, 33, 1});    // other channels untouched
+  CHECK(out.msgs[5] == std::vector<uint8_t>{0x92, 60, 100});  // track select 3 followed at once
+  CHECK(out.msgs[6] == std::vector<uint8_t>{0xE2, 0, 64});    // pitch bend
+  CHECK(out.msgs[7] == std::vector<uint8_t>{0xD2, 50});       // channel pressure
+  CHECK(out.msgs[8] == std::vector<uint8_t>{0xC0, 4});        // program change stays
+  CHECK(t.stats().routed == 5);
+  CHECK(t.stats().trackSelects == 1);
+  CHECK(t.stats().lastTrackSelect == 2);
+  CHECK(t.stats().paramTouches == 3);
+  CHECK(t.stats().lastParamChannel == 2);
   CHECK(t.stats().lastChannel == 2);  // the last relative CC went out on channel 3
 }
 
-TEST_CASE("midi thru: no redirect when the track is unknown, is track 1, or in straight-thru mode") {
+TEST_CASE("midi thru: a passed-on track select holds until the reported selection catches up") {
   Out out;
   MidiThru t(Out::send, &out);
-  feed(t, {0xB0, 33, 65});
-  CHECK(out.msgs.back()[0] == 0xB0);
+  t.setRouteNotes(true);
   t.setActiveChannel(0);
-  feed(t, {0xB0, 33, 65});
-  CHECK(out.msgs.back()[0] == 0xB0);
+  feed(t, {0xB0, 102, 6});
+  CHECK(t.track() == 5);
+  t.setActiveChannel(0);  // not reported yet
+  feed(t, {0x90, 60, 100});
+  CHECK(out.msgs.back()[0] == 0x95);
+  t.setActiveChannel(5);  // caught up
+  t.setActiveChannel(2);  // then changed on the OP-Z
+  feed(t, {0x90, 61, 100});
+  CHECK(out.msgs.back()[0] == 0x92);
+}
+
+TEST_CASE("midi thru: track channels from the OP-Z's MIDI settings") {
+  Out out;
+  MidiThru t(Out::send, &out);
+  t.setRouteNotes(true);
+  uint8_t channels[16];
+  for (int i = 0; i < 16; ++i) channels[i] = static_cast<uint8_t>(15 - i);
+  t.setTarget(1, channels);
+  feed(t, {0x90, 60, 100});
+  CHECK(out.msgs.back()[0] == 0x9E);
+}
+
+TEST_CASE("midi thru: a note-off goes where its note-on went") {
+  Out out;
+  MidiThru t(Out::send, &out);
+  t.setRouteNotes(true);
   t.setActiveChannel(4);
+  feed(t, {0x90, 60, 100});
+  t.setActiveChannel(6);
+  feed(t, {0xA0, 60, 30, 0x80, 60, 0, 0x90, 62, 100, 0x90, 62, 0});
+  REQUIRE(out.msgs.size() == 5);
+  CHECK(out.msgs[0][0] == 0x94);
+  CHECK(out.msgs[1][0] == 0xA4);  // aftertouch for the held note
+  CHECK(out.msgs[2][0] == 0x84);  // note-off follows the note-on, not the new track
+  CHECK(out.msgs[3][0] == 0x96);
+  CHECK(out.msgs[4][0] == 0x96);  // note-on velocity 0 is a note-off
+  // Routing switched off while a note is held: its note-off still goes to where it went.
+  feed(t, {0x90, 64, 100});
+  t.setRouteNotes(false);
+  feed(t, {0x80, 64, 0, 0x90, 65, 100});
+  CHECK(out.msgs[6][0] == 0x86);
+  CHECK(out.msgs[7][0] == 0x90);
+}
+
+TEST_CASE("midi thru: routing off, or the track unknown: channel 1 passes unchanged") {
+  Out out;
+  MidiThru t(Out::send, &out);
+  t.setRouteNotes(true);
+  feed(t, {0xB0, 33, 65, 0x90, 60, 100});
+  CHECK(out.msgs[0][0] == 0xB0);
+  CHECK(out.msgs[1][0] == 0x90);
+  t.setRouteNotes(false);
+  t.setActiveChannel(4);
+  feed(t, {0xB0, 33, 65, 0x90, 61, 100, 0xE0, 0, 64});
+  CHECK(out.msgs[2] == std::vector<uint8_t>{0xB0, 33, 1});  // still converted
+  CHECK(out.msgs[3][0] == 0x90);
+  CHECK(out.msgs[4][0] == 0xE0);
+  CHECK(t.stats().routed == 0);
+}
+
+TEST_CASE("midi thru: straight thru (convert off) still routes") {
+  Out out;
+  MidiThru t(Out::send, &out);
+  t.setRouteNotes(true);
   t.setConvert(false);
+  t.setActiveChannel(4);
   feed(t, {0xB0, 33, 65});
-  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 33, 65});
+  CHECK(out.msgs.back() == std::vector<uint8_t>{0xB4, 33, 65});
 }
 
 TEST_CASE("midi thru: USB-MIDI event packets become MIDI bytes") {

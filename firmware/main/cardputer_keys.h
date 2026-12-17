@@ -28,12 +28,24 @@ struct Shared {
   std::atomic<uint8_t> channel[16] = {};
   std::atomic<bool> playing{false};
   std::atomic<bool> backtickHeld{false};  // ` is down (held while starting: USB host stays off)
+  // Keyboard / MIDI-in tasks -> app task: a track this side selected (1-8 keys, CC 102 passed on), to show at
+  // once. counter << 8 | track.
+  std::atomic<uint32_t> trackRequest{0};
   // Keyboard task -> app task (UI).
-  std::atomic<uint32_t> view{0};     // octave | velocity << 8 | track << 16 | convert << 24 | convertChanged << 25
+  // octave | velocity << 8 | track << 16 | convert << 24 | convertChanged << 25 | routeCardputer << 26 |
+  // routeChanged << 27
+  std::atomic<uint32_t> view{0};
   std::atomic<uint32_t> changes{0};  // bumps on octave / velocity / track choice changes
   std::atomic<uint32_t> events{0};   // key events read, for the log
 };
 inline Shared shared;
+
+inline void requestTrack(int track) {
+  uint32_t old = shared.trackRequest.load(), next;
+  do {
+    next = (((old >> 8) + 1) << 8) | static_cast<uint8_t>(track);
+  } while (!shared.trackRequest.compare_exchange_weak(old, next));
+}
 
 namespace detail {
 constexpr const char* TAG = "keys";
@@ -121,7 +133,8 @@ inline opz::NoteTarget target() {
 inline void publish(const opz::NoteKeys& keys) {
   const auto& v = keys.view();
   shared.view.store(uint32_t(uint8_t(v.octave)) | uint32_t(v.velocity) << 8 | uint32_t(uint8_t(v.track)) << 16 |
-                    uint32_t(v.convertRelative) << 24 | uint32_t(v.convertChanged) << 25);
+                    uint32_t(v.convertRelative) << 24 | uint32_t(v.convertChanged) << 25 |
+                    uint32_t(v.routeCardputer) << 26 | uint32_t(v.routeChanged) << 27);
   shared.changes.store(v.changes);
 }
 
@@ -146,6 +159,8 @@ inline void task(void*) {
       const int row = c % 4, col = r * 2 + (c > 3 ? 1 : 0);
       if (row == 0 && col == 0) shared.backtickHeld.store((event & 0x80) != 0);
       keys.key(row, col, (event & 0x80) != 0, target(), linked);
+      const opz::KeyBinding b = opz::cardputerBinding(row, col);
+      if ((event & 0x80) && linked && b.action == opz::KeyAction::SelectTrack) requestTrack(b.value);
       shared.events.fetch_add(1);
     }
     write(REG_INT_STAT, 0x01);  // clear the key-event interrupt
@@ -162,7 +177,7 @@ inline bool start() {
     return false;
   }
   if (xTaskCreatePinnedToCore(detail::task, "opz_keys", 4096, nullptr, 6, nullptr, 0) != pdPASS) return false;
-  ESP_LOGI(detail::TAG, "keyboard ready: A-' play, Z/X octave, C/V velocity, 1-8 select track, ENTER all off, SPACE play/stop, \\ MIDI IN CC mode");
+  ESP_LOGI(detail::TAG, "keyboard ready: A-' play, Z/X octave, C/V velocity, 1-8 select track, ENTER all off, SPACE play/stop, \\ MIDI IN CC mode, ] MIDI IN routing");
   return true;
 }
 
