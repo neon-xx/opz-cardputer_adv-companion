@@ -24,3 +24,6 @@ CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_OPZ_BRIGHTNESS=128
 
 # NimBLE central keys live in components/ble_midi_central/sdkconfig.fragment (merged by CMakeLists.txt).
+
+# USB MIDI keyboard on the USB-C port (USB host, through a hub).
+CONFIG_USB_HOST_HUBS_SUPPORTED=y

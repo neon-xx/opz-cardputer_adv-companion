@@ -45,6 +45,13 @@ void drawKeysOverlay(Scene& s) {
   const int h = th + 16, y = s.L.h - h;
   c.fillRect(0, y - 2, s.L.w, h + 2, pal::kBlack);
   c.hline(0, y - 2, s.L.w, pal::kDim1);
+  if (k.usb >= 0) {
+    static const char* const kUsb[] = {"HOST FAILED", "READY", "CONNECTED", "OFF (KEY HELD)"};
+    c.text(s.L.m, y + 8, "USB MIDI", lab, pal::kInk);
+    c.text(s.L.w - s.L.m, y + 8, kUsb[k.usb & 3], lab, k.usb == 2 ? pal::kGreen : k.usb == 1 ? pal::kInk : pal::kWarn,
+           Align::Right);
+    return;
+  }
   if (k.monitor) {
     char left[24], right[24];
     snprintf(left, sizeof left, "MIDI IN CC %u", static_cast<unsigned>(k.monitorCc));

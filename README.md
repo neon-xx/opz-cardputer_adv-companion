@@ -79,6 +79,16 @@ its switch to **BYPASS**. Whatever arrives at its MIDI IN socket goes straight o
 
 The serial log prints a `midi-in` line every 2 s with bytes received and messages forwarded, converted and dropped.
 
+### USB MIDI keyboard
+
+A class-compliant USB MIDI keyboard on the Cardputer's USB-C port works the same way (same rules, same `\` mode). The
+Cardputer is the USB host, so it can't power itself from that port: use a powered USB OTG hub that feeds both the
+Cardputer and the keyboard. One MIDI device at a time; the bar shows USB MIDI CONNECTED when one is found.
+
+The ESP32-S3 has only one USB port, so while it is a USB host the serial log and USB flashing stop. **Hold `` ` ``
+while the Cardputer starts** to keep host mode off (the bar shows USB MIDI OFF (KEY HELD)). Installing from
+M5Launcher's SD card is not affected.
+
 ## Build
 
 You need ESP-IDF v5.5.x (`make bootstrap` installs v5.5.6 on macOS; any v5.5 install works on Linux):

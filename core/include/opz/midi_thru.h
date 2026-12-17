@@ -53,6 +53,10 @@ class MidiThru {
   // Binary offset (64 = no change) to two's complement; returns -1 for "no change".
   static int offsetToTwosComplement(uint8_t v);
 
+  // USB-MIDI 1.0 event packet (4 bytes: cable/CIN, then up to 3 MIDI bytes) to its MIDI bytes; returns how many
+  // (0 for reserved/empty packets). Feed the result to feed(): SysEx and the rest are handled as for DIN.
+  static size_t usbEventBytes(const uint8_t packet[4], uint8_t out[3]);
+
  private:
   void emit(const uint8_t* msg, size_t len);
 

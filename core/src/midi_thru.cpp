@@ -11,6 +11,14 @@ int MidiThru::offsetToTwosComplement(uint8_t v) {
   return delta > 0 ? delta : 128 + delta;
 }
 
+size_t MidiThru::usbEventBytes(const uint8_t p[4], uint8_t out[3]) {
+  // Code Index Number -> MIDI bytes in the packet (USB-MIDI 1.0, table 4-1).
+  static const uint8_t kLength[16] = {0, 0, 2, 3, 3, 1, 2, 3, 3, 3, 3, 3, 2, 2, 3, 1};
+  const size_t n = kLength[p[0] & 0x0F];
+  for (size_t i = 0; i < n; ++i) out[i] = p[1 + i];
+  return n;
+}
+
 void MidiThru::emit(const uint8_t* msg, size_t len) {
   if (!send_ || !send_(ctx_, msg, len)) {
     stats_.failed++;

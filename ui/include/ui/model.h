@@ -72,6 +72,7 @@ struct KeysView {
   uint8_t monitorCc = 0, monitorIn = 0;
   int16_t monitorOut = -1;     // value sent to the OP-Z, -1: dropped
   uint8_t monitorChannel = 0;  // MIDI channel it was sent on, 0-15
+  int8_t usb = -1;             // USB MIDI status to show (0 off, 1 ready, 2 connected, 3 held off), -1: none
 };
 
 struct UiModel {

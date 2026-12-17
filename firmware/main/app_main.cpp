@@ -22,6 +22,7 @@
 #if CONFIG_OPZ_BOARD_CARDPUTER_ADV
 #include "cardputer_keys.h"
 #include "cardputer_midi_in.h"
+#include "cardputer_usb_midi.h"
 #endif
 #if BOARD_FLASH_BANK
 #include "driver/gpio.h"
@@ -179,7 +180,8 @@ void appTask(void*) {
   constexpr double kKeysToastSeconds = 1.5;
   uint32_t lastKeyChanges = cardkeys::shared.changes.load(), lastKeyView = 0;
   double keysUntil = 0, monitorUntil = 0;
-  uint32_t lastRelativeSeen = 0;
+  uint32_t lastRelativeSeen = 0, lastUsbChanges = 0;
+  double usbUntil = 0;
   bool lastKeysShow = false;
 #endif
   uint32_t appliedLink = 0;
@@ -247,7 +249,15 @@ void appTask(void*) {
       keysUntil = std::max(keysUntil, monitorUntil);
     }
     const bool monitorShow = now < monitorUntil;
-    const uint32_t keyView = cardkeys::shared.view.load() ^ (monitorShow ? (rel.seen << 26) : 0);
+    const uint32_t usbChanges = usbmidi::shared.statusChanges.load();
+    if (usbChanges != lastUsbChanges) {
+      lastUsbChanges = usbChanges;
+      usbUntil = now + 2.0;
+      keysUntil = std::max(keysUntil, usbUntil);
+    }
+    const bool usbShow = now < usbUntil && !monitorShow;
+    const uint32_t keyView = cardkeys::shared.view.load() ^ (monitorShow ? (rel.seen << 26) : 0) ^
+                             (usbShow ? ((usbChanges & 0xF) << 27) : 0);
     const bool keysShow = now < keysUntil;
     const bool keysDirty = keysShow != lastKeysShow || (keysShow && keyView != lastKeyView);
 #else
@@ -277,6 +287,7 @@ void appTask(void*) {
       frame.model.keys.monitorIn = rel.in;
       frame.model.keys.monitorOut = rel.out;
       frame.model.keys.monitorChannel = rel.channel;
+      frame.model.keys.usb = usbShow ? static_cast<int8_t>(usbmidi::shared.status.load()) : -1;
       lastKeysShow = keysShow;
       lastKeyView = keyView;
 #endif
@@ -341,6 +352,7 @@ void appTask(void*) {
       ESP_LOGI(TAG, "keys: %u events, view %08x", unsigned(cardkeys::shared.events.load()),
                unsigned(cardkeys::shared.view.load()));
       midiin::logStats();
+      usbmidi::logStats();
 #endif
       ESP_LOGI(TAG, "min heap %u largest %u stack spare %u scans %u",
                unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
@@ -462,7 +474,8 @@ extern "C" void app_main(void) {
   // After the big task stacks, so their contiguous blocks are taken before these smaller allocations fragment
   // the heap. Both are optional: the companion still works as a display without them.
   cardkeys::start();
-  midiin::start();  // Unit MIDI on the Grove port: forwarded to the OP-Z
+  midiin::start();   // Unit MIDI on the Grove port: forwarded to the OP-Z
+  usbmidi::start();  // USB MIDI keyboard on the USB-C port (hold ` while starting to keep the serial log)
 #endif
   ESP_LOGI(TAG, "started; free heap %u, PSRAM %u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
            (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));

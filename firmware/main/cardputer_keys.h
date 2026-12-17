@@ -27,6 +27,7 @@ struct Shared {
   std::atomic<bool> channelsKnown{false};
   std::atomic<uint8_t> channel[16] = {};
   std::atomic<bool> playing{false};
+  std::atomic<bool> backtickHeld{false};  // ` is down (held while starting: USB host stays off)
   // Keyboard task -> app task (UI).
   std::atomic<uint32_t> view{0};     // octave | velocity << 8 | track << 16 | convert << 24 | convertChanged << 25
   std::atomic<uint32_t> changes{0};  // bumps on octave / velocity / track choice changes
@@ -143,6 +144,7 @@ inline void task(void*) {
       const int code = (event & 0x7F) - 1, r = code / 10, c = code % 10;
       if (code < 0 || r >= 7 || c >= 8) continue;  // not a keypad matrix event
       const int row = c % 4, col = r * 2 + (c > 3 ? 1 : 0);
+      if (row == 0 && col == 0) shared.backtickHeld.store((event & 0x80) != 0);
       keys.key(row, col, (event & 0x80) != 0, target(), linked);
       shared.events.fetch_add(1);
     }

@@ -156,3 +156,30 @@ TEST_CASE("midi thru: no redirect when the track is unknown, is track 1, or in s
   feed(t, {0xB0, 33, 65});
   CHECK(out.msgs.back() == std::vector<uint8_t>{0xB0, 33, 65});
 }
+
+TEST_CASE("midi thru: USB-MIDI event packets become MIDI bytes") {
+  uint8_t out[3];
+  const uint8_t noteOn[4] = {0x09, 0x92, 60, 100};
+  REQUIRE(MidiThru::usbEventBytes(noteOn, out) == 3);
+  CHECK(out[0] == 0x92);
+  CHECK(out[2] == 100);
+  const uint8_t program[4] = {0x0C, 0xC1, 5, 0};
+  CHECK(MidiThru::usbEventBytes(program, out) == 2);
+  const uint8_t clock[4] = {0x0F, 0xF8, 0, 0};
+  CHECK(MidiThru::usbEventBytes(clock, out) == 1);
+  const uint8_t empty[4] = {0x00, 0, 0, 0};
+  CHECK(MidiThru::usbEventBytes(empty, out) == 0);
+  const uint8_t sysexEnd2[4] = {0x06, 0x01, 0xF7, 0};
+  CHECK(MidiThru::usbEventBytes(sysexEnd2, out) == 2);
+
+  // A SysEx split over packets is dropped; the CC after it passes and is converted.
+  Out o;
+  MidiThru t(Out::send, &o);
+  const uint8_t packets[][4] = {{0x24, 0xF0, 0x00, 0x20}, {0x26, 0x29, 0xF7, 0}, {0x2B, 0xB0, 33, 65}};
+  for (const auto& p : packets) {
+    const size_t n = MidiThru::usbEventBytes(p, out);
+    t.feed(out, n);
+  }
+  REQUIRE(o.msgs.size() == 1);
+  CHECK(o.msgs[0] == std::vector<uint8_t>{0xB0, 33, 1});
+}
